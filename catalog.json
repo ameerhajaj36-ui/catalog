@@ -1,0 +1,203 @@
+{
+  "version": "1.2.0",
+  "lastUpdated": "2026-12-02",
+  "apps": [],
+  "devices": [
+    {
+      "id": "t3000_forever_ca",
+      "name": "T3000 FOREVER (CA)",
+      "brand": "Tiger",
+      "androidStatus": "confirmed",
+      "updates": [
+        {
+          "version": "v2.39",
+          "date": "2026-11-19",
+          "sizeMB": 9.81,
+          "source": "telegram_ota",
+          "fileName": "magic_G1000 FOREVER_V2.39_16112026.bin",
+          "downloadUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/t3000_forever_ca-v2.39/magic_G1000.FOREVER_V2.39_16112026.bin",
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": "e2a5fbc3a82253bf0e6484802f44738ec68ef1f15612eeaec22a8c669a9237e3",
+          "notesAr": null,
+          "notesEn": "✅ New Software MAGIC\n✅ MAGIC_G1000 FOREVER\n❇️ V2.39\n————————————\n🟧 TIGER Official Website:\n🟥 MAGIC Official Website:",
+          "images": []
+        },
+        {
+          "version": "v2.37",
+          "date": "2026-11-10",
+          "sizeMB": 9.81,
+          "source": "telegram_ota",
+          "fileName": "magic_G1000 FOREVER_V2.37_09112026.bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "✅ New Software MAGIC\n✅ MAGIC_G1000 FOREVER\n❇️ V2.37\n————————————\n🟧 TIGER Official Website:\n🟥 MAGIC Official Website:",
+          "images": []
+        },
+        {
+          "version": "v2.36",
+          "date": "2026-10-26",
+          "sizeMB": 9.81,
+          "source": "telegram_ota",
+          "fileName": "magic_G1000 FOREVER_V2.36_23102026.bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "✅ New Software MAGIC\n✅ MAGIC_G1000 FOREVER\n❇️ V2.36\n————————————\n🟧 TIGER Official Website:\n🟥 MAGIC Official Website:",
+          "images": []
+        }
+      ]
+    },
+    {
+      "id": "one_billion_l1",
+      "name": "One Billion L1",
+      "brand": "Tiger",
+      "androidStatus": "confirmed",
+      "updates": [
+        {
+          "version": "v3.1.2",
+          "date": "2026-11-13",
+          "sizeMB": 1500.92,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_L1_V3.1.2_13112026.bin",
+          "downloadUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_l1-v3.1.2/TIGER_ONE_BILLION_L1_V3.1.2_13112026.bin",
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": "e2b29e44307d7e7611e8c24e80b18c1f96864ee0329bca75967dfe474f1e22f1",
+          "notesAr": null,
+          "notesEn": "✅ New Software TIGER\n✅ TIGER_ONE BILLION L1\n❇️ V3.1.2\nNew UI for TIGER Team 😍\nHisi3798MV170\n🟧 TIGER Official Website:\n🟥 MAGIC Official Website:",
+          "images": []
+        },
+        {
+          "version": "v3.0.9",
+          "date": "2026-10-24",
+          "sizeMB": 1434.64,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_L1_V3.0.9_23102026.bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "✅ New Software TIGER\n✅ TIGER_ONE BILLION L1\n❇️ V3.0.9\nHisi3798MV170\n🟧 TIGER Official Website:\n🟥 MAGIC Official Website:",
+          "images": []
+        }
+      ]
+    },
+    {
+      "id": "one_billion_v2",
+      "name": "One Billion V2 – ALEXANDER",
+      "brand": "Tiger",
+      "androidStatus": "confirmed",
+      "updates": [
+        {
+          "version": "v5.0.5",
+          "date": "2026-11-13",
+          "sizeMB": 1082.35,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_V2_ALEXANDRE_V5.0.5_13112026 (1).bin",
+          "downloadUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v2-v5.0.5/TIGER_ONE_BILLION_V2_ALEXANDRE_V5.0.5_13112026.(1).bin",
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": "c6185dd91477632318ffeca1c3ae03c8bb589ea3b028ce533a276f72781fc2bb",
+          "notesAr": null,
+          "notesEn": "✅ New Software TIGER\n✅ TIGER ONE_BILLION ALEXANDER V2 8k\n❇️ V5.0.5\nS905X3_S2+OTT 8K\n🟧 TIGER Official Website:\n🟥 MAGIC Official Website:",
+          "images": []
+        },
+        {
+          "version": "v5.0.4",
+          "date": "2026-10-28",
+          "sizeMB": 1100.3,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_V2_ALEXANDRE_V5.0.4_28102026.bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "✅ New Software TIGER\n✅ TIGER ONE_BILLION ALEXANDER V2 8k\n❇️ V5.0.4\nS905X3_S2+OTT 8K\n🟧 TIGER Official Website:\n🟥 MAGIC Official Website:",
+          "images": []
+        }
+      ]
+    },
+    {
+      "id": "one_billion_v1_pro",
+      "name": "One Billion V1 PRO",
+      "brand": "Tiger",
+      "androidStatus": "confirmed",
+      "updates": [
+        {
+          "version": "v5.0.5",
+          "date": "2026-11-13",
+          "sizeMB": 1082.37,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_V1_PRO_V5.0.5_13112026.bin",
+          "downloadUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v1_pro-v5.0.5/TIGER_ONE_BILLION_V1_PRO_V5.0.5_13112026.bin",
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": "8164835e2a329fe638c9eb2fba21ce670aca0b7d6641debb2edda628b94656e0",
+          "notesAr": null,
+          "notesEn": "✅ New Software TIGER\n✅ TIGER ONE_BILLION IMPERATORE V1 PRO 8K\n❇️ V5.0.5\n————————————\nS905X3_S2+OTT 8K\n🟧 TIGER Official Website:\n🟥 MAGIC Official Website:",
+          "images": []
+        },
+        {
+          "version": "v5.0.4",
+          "date": "2026-10-28",
+          "sizeMB": 1100.31,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_V1_PRO_V5.0.4_28102026.bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "✅ New Software TIGER\n✅ TIGER ONE_BILLION IMPERATORE V1 PRO 8K\n❇️ V5.0.4\n————————————\nS905X3_S2+OTT 8K\n🟧 TIGER Official Website:\n🟥 MAGIC Official Website:",
+          "images": []
+        }
+      ]
+    },
+    {
+      "id": "one_billion_v3",
+      "name": "One Billion V3 – Intelligence (AI-SR)",
+      "brand": "Tiger",
+      "androidStatus": "confirmed",
+      "updates": [
+        {
+          "version": "v3.1.9",
+          "date": "2026-11-13",
+          "sizeMB": 1806.61,
+          "source": "telegram_ota",
+          "fileName": "TIGER_PREMIUM_X18800_ember_V3.1.9_13112026.bin",
+          "downloadUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v3-v3.1.9/TIGER_PREMIUM_X18800_ember_V3.1.9_13112026.bin",
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": "38b63ed5a4e71ce4f5e427acb88dec03b63fc9abcb662b7d4344dbbd5677edd7",
+          "notesAr": null,
+          "notesEn": "✅ New Software PREMIUM\n✅TIGER_PREMIUM_X18800 AI-SR\n❇️ V3.1.9\nNew UI for TIGER Team 😍\nS905X5M_AI-SR\n🟧 TIGER Official Website:\n🟥 MAGIC Official Website:",
+          "images": []
+        },
+        {
+          "version": "v5.0.8",
+          "date": "2026-11-13",
+          "sizeMB": 1853.87,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_V3_ember_V5.0.8_13112026.bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "✅ New Software TIGER\n✅ TIGER ONE_BILLION V3 THE INTELLIGENCE AI-SR\n❇️ V5.0.8\nNew UI for TIGER Team 😍\nS905X5M_AI-SR\n🟧 TIGER Official Website:\n🟥 MAGIC Official Website:",
+          "images": []
+        },
+        {
+          "version": "v5.0.6",
+          "date": "2026-11-10",
+          "sizeMB": 1856.97,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_V3_ember_V5.0.6_10112026.bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "✅ New Software TIGER\n✅ TIGER ONE_BILLION V3 THE INTELLIGENCE AI-SR\n❇️ V5.0.6\nNew UI for TIGER Team 😍\nS905X5M_AI-SR\n🟧 TIGER Official Website:\n🟥 MAGIC Official Website:",
+          "images": []
+        }
+      ]
+    }
+  ]
+}
