@@ -1,0 +1,49 @@
+name: Tiger OTA sync
+
+# Runs in GitHub's cloud — no personal PC needed.
+on:
+  schedule:
+    - cron: "0 */4 * * *"   # every 4 hours
+  workflow_dispatch: {}       # manual run button
+
+permissions:
+  contents: write             # commit catalog.json + create releases
+
+concurrency:
+  group: ota-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - run: pip install telethon pillow
+
+      - name: Sync catalog from Telegram
+        id: sync
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          TG_STRING_SESSION: ${{ secrets.TG_STRING_SESSION }}
+          TG_CHANNEL: ${{ secrets.TG_CHANNEL }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          CATALOG_PATH: catalog.json
+          MAX_PER_DEVICE: "3"
+          SCAN_LIMIT: "250"
+        run: python tools/telegram_ota_sync.py
+
+      - name: Commit catalog.json if it changed
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          git config user.name "tiger-ota-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add catalog.json
+          git commit -m "Update catalog from Telegram" || echo "nothing to commit"
+          git push
