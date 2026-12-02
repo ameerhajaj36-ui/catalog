@@ -196,6 +196,37 @@ def upsert(catalog, device_id, name, entry, max_per_device):
     dev["updates"] = ups[:max_per_device]
 
 
+async def resolve_channel(client, channel):
+    """Resolve TG_CHANNEL into a Telethon entity, whatever form it was given in:
+    a numeric id (-100...), a @username / t.me/name, or a private invite link (t.me/+hash).
+    The account must already be a member of the channel."""
+    channel = str(channel).strip()
+
+    # Private invite link or bare hash: t.me/+HASH, t.me/joinchat/HASH, or +HASH
+    m = re.search(r"(?:t\.me/\+|t\.me/joinchat/|^\+)([\w-]+)", channel)
+    if m:
+        from telethon.tl.functions.messages import CheckChatInviteRequest
+        from telethon.tl.types import ChatInviteAlready
+        invite = await client(CheckChatInviteRequest(m.group(1)))
+        if isinstance(invite, ChatInviteAlready):
+            return invite.chat
+        raise ValueError(
+            "The account is not a member of this invite-link channel. "
+            "Join the channel once with that account, then re-run."
+        )
+
+    # Public username in a t.me link -> keep just the username
+    m = re.search(r"t\.me/([\w]+)", channel)
+    if m:
+        channel = m.group(1)
+
+    # Numeric id like -1001866422667 must be an int for get_entity
+    if channel.lstrip("-").isdigit():
+        channel = int(channel)
+
+    return await client.get_entity(channel)
+
+
 async def main_async():
     api_id = int(os.environ["TG_API_ID"])
     api_hash = os.environ["TG_API_HASH"]
@@ -209,7 +240,17 @@ async def main_async():
     catalog = load_catalog(catalog_path)
     client = TelegramClient(StringSession(session), api_id, api_hash)
     await client.start()
-    print(f"Connected. Scanning last {scan_limit} messages of {channel}")
+
+    # Loading dialogs first puts every channel the account is a member of into Telethon's entity
+    # cache, so a private channel resolves by id afterwards.
+    try:
+        await client.get_dialogs()
+        channel = await resolve_channel(client, channel)
+    except Exception as e:  # noqa: BLE001
+        print(f"Could not resolve channel {channel!r}: {e}", file=sys.stderr)
+        await client.disconnect()
+        sys.exit(1)
+    print(f"Connected. Scanning last {scan_limit} messages of the channel")
 
     seen_versions = {}  # device_id -> set, to keep only the newest MAX distinct versions
     changed = False
