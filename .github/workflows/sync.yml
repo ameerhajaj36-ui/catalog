@@ -37,7 +37,7 @@ jobs:
           CATALOG_PATH: catalog.json
           MAX_PER_DEVICE: "3"
           SCAN_LIMIT: "250"
-        run: python tools/telegram_ota_sync.py
+        run: python -u tools/telegram_ota_sync.py
 
       - name: Commit catalog.json if it changed
         if: steps.sync.outputs.changed == 'true'
