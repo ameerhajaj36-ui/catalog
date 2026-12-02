@@ -253,6 +253,13 @@ async def main_async():
     print(f"Connected. Scanning last {scan_limit} messages of the channel")
 
     seen_versions = {}  # device_id -> set, to keep only the newest MAX distinct versions
+    fw_rehosted = set()  # device ids whose firmware has been re-hosted this run
+    # Firmware files are huge (up to ~1.5 GB). Re-hosting every one of the last 3 versions for
+    # every device makes a run take tens of minutes and bloats storage. By default only the newest
+    # version per device is re-hosted (a direct one-tap download for the version most users install);
+    # older versions keep their metadata, images and the Telegram post link. Set REHOST_ALL=1 to
+    # re-host every kept version instead.
+    rehost_all = os.environ.get("REHOST_ALL", "").strip() in ("1", "true", "yes")
     changed = False
 
     async for msg in client.iter_messages(channel, limit=scan_limit):
@@ -270,13 +277,19 @@ async def main_async():
         print(f"  + {meta['name']} {meta['version']} ({meta['date']})")
         download_url = checksum = None
         images = []
+        # Messages arrive newest-first, so the first version seen for a device is its latest.
+        rehost_fw = repo and (rehost_all or meta["device_id"] not in fw_rehosted)
         if repo:
             with tempfile.TemporaryDirectory() as tmp:
-                fw = Path(tmp) / meta["fileName"]
-                await msg.download_media(file=str(fw))
-                checksum = sha256(fw)
                 tag = f"{meta['device_id']}-{meta['version']}"
-                download_url = gh_upload(repo, tag, fw)
+                if rehost_fw:
+                    fw = Path(tmp) / meta["fileName"]
+                    await msg.download_media(file=str(fw))
+                    checksum = sha256(fw)
+                    download_url = gh_upload(repo, tag, fw)
+                    fw_rehosted.add(meta["device_id"])
+                # Images attached to the same post (grouped album) -> compress -> upload.
+                # Images are small, so they are kept for every version.
                 for i, img_msg in enumerate(await grouped_images(client, channel, msg)):
                     if i >= MAX_IMAGES_PER_UPDATE:
                         break
@@ -304,6 +317,7 @@ async def main_async():
         print(f"Updated {catalog_path}")
     else:
         print("No new firmware.")
+    # Signal the workflow whether to commit.
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
             f.write(f"changed={'true' if changed else 'false'}\n")
