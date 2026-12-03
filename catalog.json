@@ -1,6 +1,336 @@
 {
   "version": "1.3.0",
-  "lastUpdated": "",
+  "lastUpdated": "2026-12-03",
   "apps": [],
-  "devices": []
+  "devices": [
+    {
+      "id": "one_billion_l1",
+      "name": "One Billion L1",
+      "brand": "Tiger",
+      "androidStatus": "confirmed",
+      "updates": [
+        {
+          "version": "v3.1.2",
+          "date": "2026-11-13",
+          "sizeMB": 1500.92,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_L1_V3.1.2_13112026.bin",
+          "downloadUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_l1-v3.1.2-2026-11-13/TIGER_ONE_BILLION_L1_V3.1.2_13112026.bin",
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": "e2b29e44307d7e7611e8c24e80b18c1f96864ee0329bca75967dfe474f1e22f1",
+          "notesAr": null,
+          "notesEn": "TIGER_ONE BILLION L1\nNew UI for TIGER Team",
+          "images": []
+        },
+        {
+          "version": "v3.0.9",
+          "date": "2026-10-24",
+          "sizeMB": 1434.64,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_L1_V3.0.9_23102026.bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "TIGER_ONE BILLION L1",
+          "images": []
+        },
+        {
+          "version": "v3.0.9",
+          "date": "2026-10-12",
+          "sizeMB": 1403.19,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_L1_V3.0.9_12102026.bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "TIGER_ONE BILLION L1",
+          "images": []
+        }
+      ]
+    },
+    {
+      "id": "premium_x18000_pro",
+      "name": "Tiger Premium X18000 PRO 8K",
+      "brand": "Tiger",
+      "androidStatus": "confirmed",
+      "updates": [
+        {
+          "version": "v4.8.8",
+          "date": "2026-11-13",
+          "sizeMB": 1057.47,
+          "source": "telegram_ota",
+          "fileName": "TIGER_PREMIUM_X18000_PRO_V4.8.8_13112026.bin",
+          "downloadUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/premium_x18000_pro-v4.8.8-2026-11-13/TIGER_PREMIUM_X18000_PRO_V4.8.8_13112026.bin",
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": "6e4ad6dc0ccd52e523c5139e63f3ced851f9de26426c7f4554fed9f054e4392f",
+          "notesAr": null,
+          "notesEn": "TIGER_ PREMIUM_X18000 PRO 8k\nS905X3_S2+OTT 8k",
+          "images": []
+        },
+        {
+          "version": "v4.8.7",
+          "date": "2026-10-15",
+          "sizeMB": 1065.32,
+          "source": "telegram_ota",
+          "fileName": "TIGER_PREMIUM_X18000_PRO_V4.8.7_14102026.bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "TIGER_ PREMIUM_X18000 PRO 8k\nS905X3_S2+OTT 8k",
+          "images": []
+        },
+        {
+          "version": "v4.8.6",
+          "date": "2026-09-24",
+          "sizeMB": 1054.79,
+          "source": "telegram_ota",
+          "fileName": "TIGER_PREMIUM_X18000_PRO_V4.8.6_23092026.bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "TIGER_ PREMIUM_X18000 PRO 8k\nS905X3_S2+OTT 8k",
+          "images": []
+        }
+      ]
+    },
+    {
+      "id": "premium_x18000",
+      "name": "Tiger Premium X18000 8K",
+      "brand": "Tiger",
+      "androidStatus": "confirmed",
+      "updates": [
+        {
+          "version": "v4.8.7",
+          "date": "2026-19-15",
+          "sizeMB": 1065.3,
+          "source": "telegram_ota",
+          "fileName": "TIGER_PREMIUM_X18000_V4.8.7_14102026.bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "TIGER_ PREMIUM_X18000 8k\nS905X3_S2+OTT 8k",
+          "images": []
+        },
+        {
+          "version": "v4.8.8",
+          "date": "2026-11-13",
+          "sizeMB": 1057.45,
+          "source": "telegram_ota",
+          "fileName": "TIGER_PREMIUM_X18000_V4.8.8_13112026.bin",
+          "downloadUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/premium_x18000-v4.8.8-2026-11-13/TIGER_PREMIUM_X18000_V4.8.8_13112026.bin",
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": "2d9ed6239ab3fed1bdb869892c1c12dba04132344c9b1c09e66dcdc17aafa0d7",
+          "notesAr": null,
+          "notesEn": "TIGER_ PREMIUM_X18000 8k\nS905X3_S2+OTT 8k",
+          "images": []
+        },
+        {
+          "version": "v4.8.6",
+          "date": "2026-09-24",
+          "sizeMB": 1054.79,
+          "source": "telegram_ota",
+          "fileName": "TIGER_PREMIUM_X18000_V4.8.6_23092026.bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "TIGER_ PREMIUM_X18000 8k\nS905X3_S2+OTT 8k",
+          "images": []
+        }
+      ]
+    },
+    {
+      "id": "one_billion_v2",
+      "name": "One Billion V2 – ALEXANDER",
+      "brand": "Tiger",
+      "androidStatus": "confirmed",
+      "updates": [
+        {
+          "version": "v5.0.5",
+          "date": "2026-11-13",
+          "sizeMB": 1082.35,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_V2_ALEXANDRE_V5.0.5_13112026 (1).bin",
+          "downloadUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v2-v5.0.5-2026-11-13/TIGER_ONE_BILLION_V2_ALEXANDRE_V5.0.5_13112026.(1).bin",
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": "c6185dd91477632318ffeca1c3ae03c8bb589ea3b028ce533a276f72781fc2bb",
+          "notesAr": null,
+          "notesEn": "S905X3_S2+OTT 8K",
+          "images": []
+        },
+        {
+          "version": "v5.0.4",
+          "date": "2026-10-28",
+          "sizeMB": 1100.3,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_V2_ALEXANDRE_V5.0.4_28102026.bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "S905X3_S2+OTT 8K",
+          "images": []
+        },
+        {
+          "version": "v5.0.3",
+          "date": "2026-10-14",
+          "sizeMB": 1079.57,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_V2_ALEXANDRE_V5.0.3_13102026.bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "S905X3_S2+OTT 8K",
+          "images": []
+        }
+      ]
+    },
+    {
+      "id": "one_billion_v1_pro",
+      "name": "One Billion V1 PRO",
+      "brand": "Tiger",
+      "androidStatus": "confirmed",
+      "updates": [
+        {
+          "version": "v5.0.5",
+          "date": "2026-11-13",
+          "sizeMB": 1082.37,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_V1_PRO_V5.0.5_13112026.bin",
+          "downloadUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v1_pro-v5.0.5-2026-11-13/TIGER_ONE_BILLION_V1_PRO_V5.0.5_13112026.bin",
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": "8164835e2a329fe638c9eb2fba21ce670aca0b7d6641debb2edda628b94656e0",
+          "notesAr": null,
+          "notesEn": "S905X3_S2+OTT 8K",
+          "images": []
+        },
+        {
+          "version": "v5.0.4",
+          "date": "2026-10-28",
+          "sizeMB": 1100.31,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_V1_PRO_V5.0.4_28102026.bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "S905X3_S2+OTT 8K",
+          "images": []
+        },
+        {
+          "version": "v5.0.3",
+          "date": "2026-10-14",
+          "sizeMB": 1079.6,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_V1_PRO_V5.0.3_13102026 (1).bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "S905X3_S2+OTT 8K",
+          "images": []
+        }
+      ]
+    },
+    {
+      "id": "premium_x18800",
+      "name": "Tiger Premium X18800 AI-SR",
+      "brand": "Tiger",
+      "androidStatus": "confirmed",
+      "updates": [
+        {
+          "version": "v3.1.9",
+          "date": "2026-11-13",
+          "sizeMB": 1806.61,
+          "source": "telegram_ota",
+          "fileName": "TIGER_PREMIUM_X18800_ember_V3.1.9_13112026.bin",
+          "downloadUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/premium_x18800-v3.1.9-2026-11-13/TIGER_PREMIUM_X18800_ember_V3.1.9_13112026.bin",
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": "38b63ed5a4e71ce4f5e427acb88dec03b63fc9abcb662b7d4344dbbd5677edd7",
+          "notesAr": null,
+          "notesEn": "TIGER_PREMIUM_X18800 AI-SR\nNew UI for TIGER Team",
+          "images": []
+        },
+        {
+          "version": "v3.1.8",
+          "date": "2026-11-07",
+          "sizeMB": 1757.48,
+          "source": "telegram_ota",
+          "fileName": "TIGER_PREMIUM_X18800_V3.1.8_06112026.bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "TIGER_PREMIUM_X18800 AI-SR\nOld UI for TIGER Team",
+          "images": []
+        },
+        {
+          "version": "v3.1.8",
+          "date": "2026-11-06",
+          "sizeMB": 1806.59,
+          "source": "telegram_ota",
+          "fileName": "TIGER_PREMIUM_X18800_ember_V3.1.8_06112026 (1).bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "TIGER_PREMIUM_X18800 AI-SR\nNew UI for TIGER Team",
+          "images": []
+        }
+      ]
+    },
+    {
+      "id": "one_billion_v3",
+      "name": "One Billion V3 – Intelligence (AI-SR)",
+      "brand": "Tiger",
+      "androidStatus": "confirmed",
+      "updates": [
+        {
+          "version": "v5.0.8",
+          "date": "2026-11-13",
+          "sizeMB": 1853.87,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_V3_ember_V5.0.8_13112026.bin",
+          "downloadUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v3-v5.0.8-2026-11-13/TIGER_ONE_BILLION_V3_ember_V5.0.8_13112026.bin",
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": "23b39ec4cb0b8e343c792248a51c52934dea0a400ffd8707517b297565161a39",
+          "notesAr": null,
+          "notesEn": "New UI for TIGER Team",
+          "images": []
+        },
+        {
+          "version": "v5.0.6",
+          "date": "2026-11-10",
+          "sizeMB": 1856.97,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_V3_ember_V5.0.6_10112026.bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "New UI for TIGER Team",
+          "images": []
+        },
+        {
+          "version": "v5.0.6",
+          "date": "2026-11-07",
+          "sizeMB": 1755.33,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_V3_V5.0.6_06112026 (1).bin",
+          "downloadUrl": null,
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": null,
+          "notesAr": null,
+          "notesEn": "Old UI for TIGER Team",
+          "images": []
+        }
+      ]
+    }
+  ]
 }
