@@ -42,16 +42,13 @@ from telethon.sessions import StringSession
 
 # device id -> tokens that identify it in a caption/filename (checked in order; first match wins)
 DEVICE_RULES = [
-    {"id": "one_billion_v3",     "name": "One Billion V3 – Intelligence (AI-SR)", "tokens": ["one_billion_v3", "one billion v3", "s905x5m", "ai-sr"]},
+    {"id": "premium_x18800",     "name": "Tiger Premium X18800 AI-SR",             "tokens": ["x18800"]},
+    {"id": "premium_x18000_pro", "name": "Tiger Premium X18000 PRO 8K",            "tokens": ["x18000 pro", "x18000_pro", "x18000pro"]},
+    {"id": "premium_x18000",     "name": "Tiger Premium X18000 8K",                "tokens": ["x18000"]},
+    {"id": "one_billion_v3",     "name": "One Billion V3 – Intelligence (AI-SR)", "tokens": ["one_billion_v3", "one billion v3", "one_billion v3", "s905x5m", "ai-sr"]},
     {"id": "one_billion_l1",     "name": "One Billion L1",                        "tokens": ["one_billion_l1", "one billion l1", "hi3798", "hisi"]},
     {"id": "one_billion_v2",     "name": "One Billion V2 – ALEXANDER",            "tokens": ["one_billion_v2", "one billion v2", "alexander", "alexandre"]},
     {"id": "one_billion_v1_pro", "name": "One Billion V1 PRO",                    "tokens": ["one_billion_v1_pro", "one billion v1 pro", "v1_pro", "v1 pro"]},
-    {"id": "x200_pro_max",       "name": "X200 PRO MAX",                          "tokens": ["x200_pro_max", "x200 pro max"]},
-    {"id": "x200_pro",           "name": "X200 PRO (OTT + S2)",                   "tokens": ["x200_pro", "x200 pro"]},
-    {"id": "x_one_pro",          "name": "X-One Pro",                             "tokens": ["x-one pro", "x_one_pro", "xone pro"]},
-    {"id": "x_one",              "name": "X-One",                                 "tokens": ["x-one", "x_one", "xone"]},
-    {"id": "m2000_vega",         "name": "M2000 Vega",                            "tokens": ["m2000", "m-2000", "vega"]},
-    {"id": "t3000_forever_ca",   "name": "T3000 FOREVER (CA)",                    "tokens": ["t3000", "t-3000", "forever", "rk3229"]},
 ]
 
 VERSION_RE = re.compile(r"\b[vV](\d+\.\d+(?:\.\d+)?)\b")
@@ -83,16 +80,23 @@ def match_device(text):
     return None
 
 
+_EDGE_RE = re.compile(r"^[^\w؀-ۿ]+|[^\w؀-ۿ)\].]+$")
+_CHIP_RE = re.compile(r"^[A-Za-z0-9_\-]+$")
+
+
 def split_notes(caption):
-    """Return (notesAr, notesEn) from the caption, dropping the header/version/date noise."""
     ar, en = [], []
     for raw in (caption or "").splitlines():
-        s = raw.strip(" \t✓✦•·-*🔥🟠❤️")
+        s = _EDGE_RE.sub("", raw.strip()).strip(" \t-—=•·*")
         if not s or "───" in s or "====" in s:
             continue
         low = s.lower()
-        if (low.startswith("new software") or low.startswith("tiger ") or VERSION_RE.fullmatch(s)
-                or DATE_ISO_RE.search(s) or "t.me/" in low or "tiger-site" in low or "magic-sw" in low):
+        if (low.startswith("new software") or low.startswith("tiger ")
+                or "official website" in low or low.endswith("official:") or low.endswith("official")
+                or VERSION_RE.fullmatch(s) or DATE_ISO_RE.search(s)
+                or "http" in low or "t.me/" in low or "tiger-site" in low or "magic-sw" in low):
+            continue
+        if _CHIP_RE.fullmatch(s) and any(c.isdigit() for c in s):
             continue
         (ar if ARABIC_RE.search(s) else en).append(s)
     return ("\n".join(ar).strip() or None, "\n".join(en).strip() or None)
@@ -116,11 +120,11 @@ def parse(msg):
     if NON_ANDROID_RE.search(blob):
         return None
     rule = match_device(blob)
-    vm = VERSION_RE.search(blob)
+    vm = VERSION_RE.search(caption) or VERSION_RE.search(fname)
     if not rule or rule["id"] not in ANDROID_IDS or not vm:
         return None
 
-    iso = DATE_ISO_RE.search(blob)
+    iso = DATE_ISO_RE.search(caption) or DATE_ISO_RE.search(blob)
     if iso:
         date = iso.group(1)
     else:
@@ -180,12 +184,12 @@ def load_catalog(path):
     return {"version": "1.2.0", "lastUpdated": "", "apps": [], "devices": []}
 
 
-def existing_entry(catalog, device_id, version):
-    """The update already stored for this device+version, or None."""
+def existing_entry(catalog, device_id, version, date):
     dev = next((d for d in catalog["devices"] if d["id"] == device_id), None)
     if not dev:
         return None
-    return next((u for u in dev.get("updates", []) if u.get("version") == version), None)
+    return next((u for u in dev.get("updates", [])
+                 if u.get("version") == version and u.get("date") == date), None)
 
 
 def upsert(catalog, device_id, name, entry, max_per_device):
@@ -193,7 +197,8 @@ def upsert(catalog, device_id, name, entry, max_per_device):
     if dev is None:
         dev = {"id": device_id, "name": name, "brand": "Tiger", "androidStatus": "confirmed", "updates": []}
         catalog["devices"].append(dev)
-    ups = [u for u in dev.get("updates", []) if u.get("version") != entry["version"]]
+    ups = [u for u in dev.get("updates", [])
+           if not (u.get("version") == entry["version"] and u.get("date") == entry["date"])]
     ups.append(entry)
     ups.sort(key=lambda u: u.get("date") or "", reverse=True)
     dev["updates"] = ups[:max_per_device]
@@ -269,34 +274,35 @@ async def main_async():
         meta = parse(msg)
         if not meta:
             continue
-        did, ver = meta["device_id"], meta["version"]
+        did, ver, date = meta["device_id"], meta["version"], meta["date"]
         dev_seen = seen_versions.setdefault(did, set())
-        if len(dev_seen) >= max_per_device and ver not in dev_seen:
-            continue  # already captured enough newer versions for this device
-        dev_seen.add(ver)
+        # Keep each device's newest max_per_device FILES, by date (version, date) is one release.
+        key = (ver, date)
+        if key in dev_seen:
+            continue
+        if len(dev_seen) >= max_per_device:
+            continue
+        dev_seen.add(key)
 
-        prev = existing_entry(catalog, did, ver)
-        already_hosted = bool(prev and prev.get("downloadUrl"))
-        # Messages arrive newest-first, so the newest not-yet-hosted version gets this run's budget.
-        rehost_fw = bool(repo) and not already_hosted and (rehost_all or did not in fw_hosted_this_run)
+        prev = existing_entry(catalog, did, ver, date)
+        prev_url = prev.get("downloadUrl") if prev else None
+        needs_host = prev_url is None
+        rehost_fw = bool(repo) and needs_host and (rehost_all or did not in fw_hosted_this_run)
 
-        download_url = checksum = None
-        images = []
-        if already_hosted:
-            # Keep the file already on Releases; no re-download.
-            download_url = prev.get("downloadUrl")
-            checksum = prev.get("checksum")
-            images = prev.get("images", []) or []
-        elif rehost_fw:
-            print(f"  + hosting {meta['name']} {ver} ({meta['date']})")
+        download_url = prev_url
+        checksum = prev.get("checksum") if prev else None
+        images = (prev.get("images") if prev else None) or []
+        if rehost_fw:
+            print(f"  + hosting {meta['name']} {ver} ({date})")
+            download_url = checksum = None
+            images = []
             with tempfile.TemporaryDirectory() as tmp:
-                tag = f"{did}-{ver}"
+                tag = f"{did}-{ver}-{date}"
                 fw = Path(tmp) / meta["fileName"]
                 await msg.download_media(file=str(fw))
                 checksum = sha256(fw)
                 download_url = gh_upload(repo, tag, fw)
                 fw_hosted_this_run.add(did)
-                # Images attached to the same post (grouped album) -> compress -> upload.
                 for i, img_msg in enumerate(await grouped_images(client, channel, msg)):
                     if i >= MAX_IMAGES_PER_UPDATE:
                         break
@@ -306,8 +312,7 @@ async def main_async():
                     url = gh_upload(repo, tag, small)
                     if url:
                         images.append(url)
-        else:
-            # Recorded now; a later run will host it (one older version per run).
+        elif needs_host:
             print(f"  . queued {meta['name']} {ver} (will host next run)")
 
         upsert(catalog, did, meta["name"], {
@@ -318,7 +323,6 @@ async def main_async():
             "checksum": checksum, "notesAr": meta["notesAr"], "notesEn": meta["notesEn"],
             "images": images,
         }, max_per_device)
-        # Commit only when something materially changed (new version recorded, or one got hosted).
         if prev is None or rehost_fw:
             changed = True
 
