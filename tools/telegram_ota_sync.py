@@ -152,13 +152,27 @@ def parse(msg):
 def gh_upload(repo, tag, path):
     if not repo:
         return None
+    # GitHub Releases normalizes spaces and parentheses in uploaded asset filenames; upload a clean
+    # ASCII filename so the public download URL is always deterministic, and verify the real asset URL.
+    clean_stem = re.sub(r"[^A-Za-z0-9_-]+", ".", path.stem).strip(".") or "file"
+    clean_name = f"{clean_stem}{path.suffix}"
+    upload_path = path if clean_name == path.name else path.with_name(clean_name)
+    if upload_path != path:
+        path.replace(upload_path)
     try:
         sh(["gh", "release", "view", tag, "--repo", repo])
     except subprocess.CalledProcessError:
         sh(["gh", "release", "create", tag, "--repo", repo, "--title", tag, "--notes", "Tiger OTA"])
-    sh(["gh", "release", "upload", tag, str(path), "--repo", repo, "--clobber"])
-    safe = path.name.replace(" ", ".")
-    return f"https://github.com/{repo}/releases/download/{tag}/{safe}"
+    sh(["gh", "release", "upload", tag, str(upload_path), "--repo", repo, "--clobber"])
+    try:
+        assets_json = sh(["gh", "release", "view", tag, "--repo", repo, "--json", "assets"]).stdout
+        assets = json.loads(assets_json).get("assets", [])
+        match = next((a for a in assets if a.get("name") == upload_path.name), None)
+        if match and match.get("url"):
+            return match["url"]
+    except Exception:  # noqa: BLE001
+        pass
+    return f"https://github.com/{repo}/releases/download/{tag}/{upload_path.name}"
 
 
 def compress_image(src: Path) -> Path:
