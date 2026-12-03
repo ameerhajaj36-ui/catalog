@@ -180,9 +180,12 @@ def load_catalog(path):
     return {"version": "1.2.0", "lastUpdated": "", "apps": [], "devices": []}
 
 
-def already_has(catalog, device_id, version):
+def existing_entry(catalog, device_id, version):
+    """The update already stored for this device+version, or None."""
     dev = next((d for d in catalog["devices"] if d["id"] == device_id), None)
-    return bool(dev and any(u.get("version") == version for u in dev.get("updates", [])))
+    if not dev:
+        return None
+    return next((u for u in dev.get("updates", []) if u.get("version") == version), None)
 
 
 def upsert(catalog, device_id, name, entry, max_per_device):
@@ -253,12 +256,12 @@ async def main_async():
     print(f"Connected. Scanning last {scan_limit} messages of the channel")
 
     seen_versions = {}  # device_id -> set, to keep only the newest MAX distinct versions
-    fw_rehosted = set()  # device ids whose firmware has been re-hosted this run
-    # Firmware files are huge (up to ~1.5 GB). Re-hosting every one of the last 3 versions for
-    # every device makes a run take tens of minutes and bloats storage. By default only the newest
-    # version per device is re-hosted (a direct one-tap download for the version most users install);
-    # older versions keep their metadata, images and the Telegram post link. Set REHOST_ALL=1 to
-    # re-host every kept version instead.
+    fw_hosted_this_run = set()  # device ids that used their one firmware-host budget this run
+    # Firmware files are huge (up to ~1.5 GB), so a run re-hosts at most ONE firmware per device:
+    # the newest version that doesn't yet have a direct link. Across successive runs this backfills
+    # the kept versions (newest first) until all MAX_PER_DEVICE have a direct download, while every
+    # single run stays short. Versions already hosted are carried over untouched. REHOST_ALL=1 hosts
+    # every missing version in one run instead.
     rehost_all = os.environ.get("REHOST_ALL", "").strip() in ("1", "true", "yes")
     changed = False
 
@@ -266,49 +269,58 @@ async def main_async():
         meta = parse(msg)
         if not meta:
             continue
-        dev_seen = seen_versions.setdefault(meta["device_id"], set())
-        if len(dev_seen) >= max_per_device and meta["version"] not in dev_seen:
+        did, ver = meta["device_id"], meta["version"]
+        dev_seen = seen_versions.setdefault(did, set())
+        if len(dev_seen) >= max_per_device and ver not in dev_seen:
             continue  # already captured enough newer versions for this device
-        dev_seen.add(meta["version"])
+        dev_seen.add(ver)
 
-        if already_has(catalog, meta["device_id"], meta["version"]):
-            continue  # nothing new for this version
+        prev = existing_entry(catalog, did, ver)
+        already_hosted = bool(prev and prev.get("downloadUrl"))
+        # Messages arrive newest-first, so the newest not-yet-hosted version gets this run's budget.
+        rehost_fw = bool(repo) and not already_hosted and (rehost_all or did not in fw_hosted_this_run)
 
-        print(f"  + {meta['name']} {meta['version']} ({meta['date']})")
         download_url = checksum = None
         images = []
-        # Messages arrive newest-first, so the first version seen for a device is its latest.
-        rehost_fw = repo and (rehost_all or meta["device_id"] not in fw_rehosted)
-        if repo:
+        if already_hosted:
+            # Keep the file already on Releases; no re-download.
+            download_url = prev.get("downloadUrl")
+            checksum = prev.get("checksum")
+            images = prev.get("images", []) or []
+        elif rehost_fw:
+            print(f"  + hosting {meta['name']} {ver} ({meta['date']})")
             with tempfile.TemporaryDirectory() as tmp:
-                tag = f"{meta['device_id']}-{meta['version']}"
-                if rehost_fw:
-                    fw = Path(tmp) / meta["fileName"]
-                    await msg.download_media(file=str(fw))
-                    checksum = sha256(fw)
-                    download_url = gh_upload(repo, tag, fw)
-                    fw_rehosted.add(meta["device_id"])
+                tag = f"{did}-{ver}"
+                fw = Path(tmp) / meta["fileName"]
+                await msg.download_media(file=str(fw))
+                checksum = sha256(fw)
+                download_url = gh_upload(repo, tag, fw)
+                fw_hosted_this_run.add(did)
                 # Images attached to the same post (grouped album) -> compress -> upload.
-                # Images are small, so they are kept for every version.
                 for i, img_msg in enumerate(await grouped_images(client, channel, msg)):
                     if i >= MAX_IMAGES_PER_UPDATE:
                         break
-                    ip = Path(tmp) / f"{meta['device_id']}_{meta['version']}_{i}.jpg"
+                    ip = Path(tmp) / f"{did}_{ver}_{i}.jpg"
                     await img_msg.download_media(file=str(ip))
                     small = compress_image(ip)
                     url = gh_upload(repo, tag, small)
                     if url:
                         images.append(url)
+        else:
+            # Recorded now; a later run will host it (one older version per run).
+            print(f"  . queued {meta['name']} {ver} (will host next run)")
 
-        upsert(catalog, meta["device_id"], meta["name"], {
-            "version": meta["version"], "date": meta["date"], "sizeMB": meta["sizeMB"],
+        upsert(catalog, did, meta["name"], {
+            "version": ver, "date": meta["date"], "sizeMB": meta["sizeMB"],
             "source": "telegram_ota", "fileName": meta["fileName"],
             "downloadUrl": download_url,
             "pageUrl": os.environ.get("TG_INVITE", "https://t.me/+QR6_cUVzhNIwNmNi"),
             "checksum": checksum, "notesAr": meta["notesAr"], "notesEn": meta["notesEn"],
             "images": images,
         }, max_per_device)
-        changed = True
+        # Commit only when something materially changed (new version recorded, or one got hosted).
+        if prev is None or rehost_fw:
+            changed = True
 
     await client.disconnect()
     if changed:
