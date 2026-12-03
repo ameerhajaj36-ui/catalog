@@ -110,6 +110,14 @@ def firmware_name(msg):
     return None
 
 
+def valid_iso_date(raw):
+    try:
+        datetime.strptime(raw, "%Y-%m-%d")
+        return raw
+    except ValueError:
+        return None
+
+
 def parse(msg):
     caption = msg.message or ""
     fname = firmware_name(msg)
@@ -125,11 +133,12 @@ def parse(msg):
         return None
 
     iso = DATE_ISO_RE.search(caption) or DATE_ISO_RE.search(blob)
-    if iso:
-        date = iso.group(1)
-    else:
+    date = valid_iso_date(iso.group(1)) if iso else None
+    if not date:
         nm = DATE_NAME_RE.search(fname)
-        date = f"{nm.group(3)}-{nm.group(2)}-{nm.group(1)}" if nm else datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        date = valid_iso_date(f"{nm.group(3)}-{nm.group(2)}-{nm.group(1)}") if nm else None
+    if not date:
+        date = (msg.date or datetime.now(timezone.utc)).strftime("%Y-%m-%d")
 
     size_mb = round(msg.document.size / 1048576, 2) if msg.document else None
     notes_ar, notes_en = split_notes(caption)
@@ -184,12 +193,23 @@ def load_catalog(path):
     return {"version": "1.2.0", "lastUpdated": "", "apps": [], "devices": []}
 
 
-def existing_entry(catalog, device_id, version, date):
+def existing_entry(catalog, device_id, version, date, file_name=None):
     dev = next((d for d in catalog["devices"] if d["id"] == device_id), None)
     if not dev:
         return None
-    return next((u for u in dev.get("updates", [])
-                 if u.get("version") == version and u.get("date") == date), None)
+    ups = dev.get("updates", [])
+    hit = next((u for u in ups if u.get("version") == version and u.get("date") == date), None)
+    if hit is not None or not file_name:
+        return hit
+    return next((u for u in ups if u.get("fileName") == file_name), None)
+
+
+def release_tag_from_url(url, default_tag):
+    if url:
+        m = re.search(r"/releases/download/([^/]+)/", url)
+        if m:
+            return m.group(1)
+    return default_tag
 
 
 def upsert(catalog, device_id, name, entry, max_per_device):
@@ -197,8 +217,13 @@ def upsert(catalog, device_id, name, entry, max_per_device):
     if dev is None:
         dev = {"id": device_id, "name": name, "brand": "Tiger", "androidStatus": "confirmed", "updates": []}
         catalog["devices"].append(dev)
-    ups = [u for u in dev.get("updates", [])
-           if not (u.get("version") == entry["version"] and u.get("date") == entry["date"])]
+    ups = [
+        u for u in dev.get("updates", [])
+        if not (
+            (u.get("version") == entry["version"] and u.get("date") == entry["date"])
+            or (entry.get("fileName") and u.get("fileName") == entry.get("fileName"))
+        )
+    ]
     ups.append(entry)
     ups.sort(key=lambda u: u.get("date") or "", reverse=True)
     dev["updates"] = ups[:max_per_device]
@@ -284,20 +309,21 @@ async def main_async():
             continue
         dev_seen.add(key)
 
-        prev = existing_entry(catalog, did, ver, date)
+        prev = existing_entry(catalog, did, ver, date, meta["fileName"])
         prev_url = prev.get("downloadUrl") if prev else None
         needs_host = prev_url is None
         rehost_fw = bool(repo) and needs_host and (rehost_all or did not in fw_hosted_this_run)
 
         download_url = prev_url
         checksum = prev.get("checksum") if prev else None
-        images = (prev.get("images") if prev else None) or []
+        images = list((prev.get("images") if prev else None) or [])
+        tag = release_tag_from_url(prev_url, f"{did}-{ver}-{date}")
+        uploaded_images = False
         if rehost_fw:
             print(f"  + hosting {meta['name']} {ver} ({date})")
             download_url = checksum = None
             images = []
             with tempfile.TemporaryDirectory() as tmp:
-                tag = f"{did}-{ver}-{date}"
                 fw = Path(tmp) / meta["fileName"]
                 await msg.download_media(file=str(fw))
                 checksum = sha256(fw)
@@ -312,18 +338,38 @@ async def main_async():
                     url = gh_upload(repo, tag, small)
                     if url:
                         images.append(url)
+        elif repo and not needs_host and not images:
+            imgs = await grouped_images(client, channel, msg)
+            if imgs:
+                print(f"  + backfilling {len(imgs)} image(s) for {meta['name']} {ver} ({date})")
+                with tempfile.TemporaryDirectory() as tmp:
+                    for i, img_msg in enumerate(imgs):
+                        if i >= MAX_IMAGES_PER_UPDATE:
+                            break
+                        ip = Path(tmp) / f"{did}_{ver}_{i}.jpg"
+                        await img_msg.download_media(file=str(ip))
+                        small = compress_image(ip)
+                        url = gh_upload(repo, tag, small)
+                        if url:
+                            images.append(url)
+                uploaded_images = bool(images)
         elif needs_host:
             print(f"  . queued {meta['name']} {ver} (will host next run)")
 
+        notes_ar = meta["notesAr"] or (prev.get("notesAr") if prev else None)
+        notes_en = meta["notesEn"] or (prev.get("notesEn") if prev else None)
+        notes_changed = bool(prev) and (
+            notes_ar != prev.get("notesAr") or notes_en != prev.get("notesEn")
+        )
         upsert(catalog, did, meta["name"], {
             "version": ver, "date": meta["date"], "sizeMB": meta["sizeMB"],
             "source": "telegram_ota", "fileName": meta["fileName"],
             "downloadUrl": download_url,
             "pageUrl": os.environ.get("TG_INVITE", "https://t.me/+QR6_cUVzhNIwNmNi"),
-            "checksum": checksum, "notesAr": meta["notesAr"], "notesEn": meta["notesEn"],
+            "checksum": checksum, "notesAr": notes_ar, "notesEn": notes_en,
             "images": images,
         }, max_per_device)
-        if prev is None or rehost_fw:
+        if prev is None or rehost_fw or uploaded_images or notes_changed:
             changed = True
 
     await client.disconnect()
@@ -340,12 +386,20 @@ async def main_async():
 
 
 async def grouped_images(client, channel, msg):
-    """Photos posted in the same album (grouped_id) as the firmware message."""
-    if not msg.grouped_id:
-        return []
+    """Photos in the same album (grouped_id) OR adjacent photo-only messages posted right next to the firmware."""
     out = []
-    async for m in client.iter_messages(channel, limit=20, min_id=msg.id - 10, max_id=msg.id + 10):
-        if m.grouped_id == msg.grouped_id and m.photo:
+    if msg.grouped_id:
+        async for m in client.iter_messages(channel, limit=20, min_id=msg.id - 10, max_id=msg.id + 10):
+            if m.grouped_id == msg.grouped_id and m.photo:
+                out.append(m)
+        if out:
+            return out
+
+    # Fallback: Telegram channels often post update screenshots immediately before/after the .bin post.
+    async for m in client.iter_messages(channel, limit=8, min_id=msg.id - 4, max_id=msg.id + 4):
+        if m.id == msg.id or not m.photo or m.document:
+            continue
+        if msg.date and m.date and abs((m.date - msg.date).total_seconds()) <= 180:
             out.append(m)
     return out
 
