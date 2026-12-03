@@ -67,7 +67,9 @@
           "checksum": "6e4ad6dc0ccd52e523c5139e63f3ced851f9de26426c7f4554fed9f054e4392f",
           "notesAr": null,
           "notesEn": "TIGER_ PREMIUM_X18000 PRO 8k\nS905X3_S2+OTT 8k",
-          "images": []
+          "images": [
+            "https://github.com/ameerhajaj36-ui/catalog/releases/download/premium_x18000_pro-v4.8.8-2026-11-13/premium_x18000_pro_v4.8.8_0.min.jpg"
+          ]
         },
         {
           "version": "v4.8.7",
@@ -140,7 +142,9 @@
           "checksum": "829cc3536609565323d0be424a1a6925ad05830c928a763087cdf32282738de6",
           "notesAr": null,
           "notesEn": "TIGER_ PREMIUM_X18000 8k\nS905X3_S2+OTT 8k",
-          "images": []
+          "images": [
+            "https://github.com/ameerhajaj36-ui/catalog/releases/download/premium_x18000-v4.8.6-2026-09-24/premium_x18000_v4.8.6_0.min.jpg"
+          ]
         }
       ]
     },
@@ -255,7 +259,9 @@
           "checksum": "38b63ed5a4e71ce4f5e427acb88dec03b63fc9abcb662b7d4344dbbd5677edd7",
           "notesAr": null,
           "notesEn": "TIGER_PREMIUM_X18800 AI-SR\nNew UI for TIGER Team",
-          "images": []
+          "images": [
+            "https://github.com/ameerhajaj36-ui/catalog/releases/download/premium_x18800-v3.1.9-2026-11-13/premium_x18800_v3.1.9_0.min.jpg"
+          ]
         },
         {
           "version": "v3.1.8",
@@ -302,7 +308,9 @@
           "checksum": "23b39ec4cb0b8e343c792248a51c52934dea0a400ffd8707517b297565161a39",
           "notesAr": null,
           "notesEn": "New UI for TIGER Team",
-          "images": []
+          "images": [
+            "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v3-v5.0.8-2026-11-13/one_billion_v3_v5.0.8_0.min.jpg"
+          ]
         },
         {
           "version": "v5.0.6",
