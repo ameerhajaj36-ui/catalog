@@ -34,7 +34,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from telethon import TelegramClient
@@ -62,10 +62,10 @@ FW_EXT = (".bin", ".zip")
 ANDROID_IDS = {r["id"] for r in DEVICE_RULES}
 NON_ANDROID_RE = re.compile(r"\blinux\b", re.IGNORECASE)
 
-# Keep update images light for slow connections.
-IMG_MAX_WIDTH = 640
-IMG_JPEG_QUALITY = 70
-MAX_IMAGES_PER_UPDATE = 3
+# Keep update images crisp for TV displays while staying lightweight.
+IMG_MAX_WIDTH = 960
+IMG_JPEG_QUALITY = 78
+MAX_IMAGES_PER_UPDATE = 10
 
 
 def sh(args, **kw):
@@ -80,18 +80,21 @@ def match_device(text):
     return None
 
 
-_EDGE_RE = re.compile(r"^[^\w؀-ۿ]+|[^\w؀-ۿ)\].]+$")
+_DECOR_STRIP = " \t\r\n-—=_•·*|/\\🔸🔹✅☑️▶️⭐📌🆕🔥⚡📲📡🛠️🎁🚀✨⬇️⬆️➡️⬅️✔️❌⚠️📣🎉💎"
+_EDGE_RE = re.compile(r"^[\s\W_]+(?=[^\w\u0600-\u06FF])")
 _CHIP_RE = re.compile(r"^[A-Za-z0-9_\-]+$")
 
 
 def split_notes(caption):
     ar, en = [], []
     for raw in (caption or "").splitlines():
-        s = _EDGE_RE.sub("", raw.strip()).strip(" \t-—=•·*")
-        if not s or "───" in s or "====" in s:
+        s = raw.strip(_DECOR_STRIP)
+        s = re.sub(r"^[^\w\u0600-\u06FF+#]+|[^\w\u0600-\u06FF)+%!?؟:.\]]+$", "", s).strip(_DECOR_STRIP)
+        if not s or "───" in s or "====" in s or "➖➖" in s or "▬▬" in s:
             continue
         low = s.lower()
-        if (low.startswith("new software") or low.startswith("tiger ")
+        if (low.startswith("new software")
+                or re.fullmatch(r"tiger[\s_-]*[a-z0-9 +._-]{0,40}", low)
                 or "official website" in low or low.endswith("official:") or low.endswith("official")
                 or VERSION_RE.fullmatch(s) or DATE_ISO_RE.search(s)
                 or "http" in low or "t.me/" in low or "tiger-site" in low or "magic-sw" in low):
@@ -100,6 +103,20 @@ def split_notes(caption):
             continue
         (ar if ARABIC_RE.search(s) else en).append(s)
     return ("\n".join(ar).strip() or None, "\n".join(en).strip() or None)
+
+
+def merge_note_texts(*parts):
+    lines = []
+    seen = set()
+    for p in parts:
+        if not p:
+            continue
+        for line in p.splitlines():
+            clean = line.strip()
+            if clean and clean not in seen:
+                seen.add(clean)
+                lines.append(clean)
+    return "\n".join(lines).strip() or None
 
 
 def firmware_name(msg):
@@ -176,10 +193,10 @@ def gh_upload(repo, tag, path):
 
 
 def compress_image(src: Path) -> Path:
-    """Shrink an update screenshot so it loads fast on slow links. Falls back to the original."""
+    """Shrink an update screenshot so it loads fast on slow links while preserving full aspect ratio."""
     try:
         from PIL import Image
-        out = src.with_suffix(".min.jpg")
+        out = src.with_suffix(".hd.jpg")
         with Image.open(src) as im:
             im = im.convert("RGB")
             if im.width > IMG_MAX_WIDTH:
@@ -338,8 +355,20 @@ async def main_async():
         images = list((prev.get("images") if prev else None) or [])
         tag = release_tag_from_url(prev_url, f"{did}-{ver}-{date}")
         uploaded_images = False
+        imgs, extra_ar, extra_en = await collect_release_context(client, channel, msg, did, ver, date)
+        merged_ar = merge_note_texts(meta["notesAr"], extra_ar)
+        merged_en = merge_note_texts(meta["notesEn"], extra_en)
+        target_imgs = imgs[:MAX_IMAGES_PER_UPDATE]
+        images_need_refresh = (
+            bool(target_imgs)
+            and (
+                len(images) != len(target_imgs)
+                or any(not str(u).endswith(".hd.jpg") for u in images)
+            )
+        )
+
         if rehost_fw:
-            print(f"  + hosting {meta['name']} {ver} ({date})")
+            print(f"  + hosting {meta['name']} {ver} ({date}) [imgs={len(target_imgs)}, ar={bool(merged_ar)}, en={bool(merged_en)}]")
             download_url = checksum = None
             images = []
             with tempfile.TemporaryDirectory() as tmp:
@@ -348,38 +377,40 @@ async def main_async():
                 checksum = sha256(fw)
                 download_url = gh_upload(repo, tag, fw)
                 fw_hosted_this_run.add(did)
-                for i, img_msg in enumerate(await grouped_images(client, channel, msg, did, ver)):
-                    if i >= MAX_IMAGES_PER_UPDATE:
-                        break
+                for i, img_msg in enumerate(target_imgs):
                     ip = Path(tmp) / f"{did}_{ver}_{i}.jpg"
                     await img_msg.download_media(file=str(ip))
                     small = compress_image(ip)
                     url = gh_upload(repo, tag, small)
                     if url:
                         images.append(url)
-        elif repo and not needs_host and not images:
-            imgs = await grouped_images(client, channel, msg, did, ver)
-            if imgs:
-                print(f"  + backfilling {len(imgs)} image(s) for {meta['name']} {ver} ({date})")
-                with tempfile.TemporaryDirectory() as tmp:
-                    for i, img_msg in enumerate(imgs):
-                        if i >= MAX_IMAGES_PER_UPDATE:
-                            break
-                        ip = Path(tmp) / f"{did}_{ver}_{i}.jpg"
-                        await img_msg.download_media(file=str(ip))
-                        small = compress_image(ip)
-                        url = gh_upload(repo, tag, small)
-                        if url:
-                            images.append(url)
-                uploaded_images = bool(images)
+        elif repo and not needs_host and images_need_refresh:
+            print(f"  + syncing {len(target_imgs)} HD images for {meta['name']} {ver} ({date}) [was {len(images)}]")
+            refreshed_images = []
+            with tempfile.TemporaryDirectory() as tmp:
+                for i, img_msg in enumerate(target_imgs):
+                    ip = Path(tmp) / f"{did}_{ver}_{i}.jpg"
+                    await img_msg.download_media(file=str(ip))
+                    small = compress_image(ip)
+                    url = gh_upload(repo, tag, small)
+                    if url:
+                        refreshed_images.append(url)
+            if refreshed_images:
+                images = refreshed_images
+                uploaded_images = True
+        elif repo and not needs_host and not target_imgs and images:
+            images = []
+            uploaded_images = True
         elif needs_host:
             print(f"  . queued {meta['name']} {ver} (will host next run)")
 
-        notes_ar = meta["notesAr"] or (prev.get("notesAr") if prev else None)
-        notes_en = meta["notesEn"] or (prev.get("notesEn") if prev else None)
+        notes_ar = merged_ar or (prev.get("notesAr") if prev else None)
+        notes_en = merged_en or (prev.get("notesEn") if prev else None)
         notes_changed = bool(prev) and (
             notes_ar != prev.get("notesAr") or notes_en != prev.get("notesEn")
         )
+        if prev and (uploaded_images or notes_changed):
+            print(f"  ~ updated {meta['name']} {ver} ({date}): imgs={len(images)}, ar={bool(notes_ar)}, en={bool(notes_en)}")
         upsert(catalog, did, meta["name"], {
             "version": ver, "date": meta["date"], "sizeMB": meta["sizeMB"],
             "source": "telegram_ota", "fileName": meta["fileName"],
@@ -404,41 +435,85 @@ async def main_async():
             f.write(f"changed={'true' if changed else 'false'}\n")
 
 
-async def grouped_images(client, channel, msg, device_id=None, version=None):
-    """Photos in the same album (grouped_id) OR adjacent photo-only messages belonging strictly to this release."""
-    out = []
-    if msg.grouped_id:
-        async for m in client.iter_messages(channel, limit=20, min_id=msg.id - 10, max_id=msg.id + 10):
-            if m.grouped_id == msg.grouped_id and m.photo:
-                out.append(m)
-        if out:
-            return out
+def _msg_dates(m, explicit_date=None):
+    """Calendar dates associated with a Telegram message (UTC and UTC+3 channel local time)."""
+    dates = set()
+    if explicit_date:
+        dates.add(explicit_date)
+    if m.date:
+        dates.add(m.date.strftime("%Y-%m-%d"))
+        dates.add((m.date + timedelta(hours=3)).strftime("%Y-%m-%d"))
+    return dates
 
-    # Fallback: scan strictly backward and forward until hitting ANY other document/firmware post
-    # or an unrelated device/album so we never leak photos from a previous release or another box.
-    async def scan_side(msgs):
-        collected = []
-        for m in msgs:
-            if m.document:
-                break
-            if not m.photo or m.grouped_id:
-                continue
-            if msg.date and m.date and abs((m.date - msg.date).total_seconds()) > 120:
-                break
+
+async def collect_release_context(client, channel, msg, device_id=None, version=None, release_date=None):
+    """Collect all photos AND Arabic/English release notes posted on the same date directly
+    underneath this firmware post (plus its own album group, if any)."""
+    imgs = []
+    seen_img_ids = set()
+    seen_msg_ids = set()
+    ar_parts = []
+    en_parts = []
+    rel_dates = _msg_dates(msg, release_date)
+    anchor_id = msg.id
+
+    def accept_msg(m):
+        if m.id in seen_msg_ids:
+            return
+        seen_msg_ids.add(m.id)
+        if m.photo and m.id not in seen_img_ids:
+            seen_img_ids.add(m.id)
+            imgs.append(m)
+        if m.id != msg.id:
             cap = (m.message or "").strip()
             if cap:
-                rule = match_device(cap)
-                if rule and device_id and rule["id"] != device_id:
-                    break
-                vm = VERSION_RE.search(cap)
-                if vm and version and f"v{vm.group(1)}".lower() != version.lower():
-                    break
-            collected.append(m)
-        return collected
+                na, ne = split_notes(cap)
+                if na:
+                    ar_parts.append(na)
+                if ne:
+                    en_parts.append(ne)
 
-    before = [m async for m in client.iter_messages(channel, limit=4, max_id=msg.id) if m.id < msg.id]
-    after = list(reversed([m async for m in client.iter_messages(channel, limit=4, min_id=msg.id) if m.id > msg.id]))
-    return list(reversed(await scan_side(before))) + await scan_side(after)
+    # 1. Any photos/captions bundled in the same Telegram media group as the firmware itself.
+    if msg.grouped_id:
+        async for m in client.iter_messages(channel, min_id=msg.id - 12, max_id=msg.id + 12, limit=25):
+            if m.grouped_id == msg.grouped_id:
+                accept_msg(m)
+                if m.id > anchor_id:
+                    anchor_id = m.id
+
+    # 2. Scan directly UNDERNEATH the firmware post in strict chronological order (reverse=True),
+    # staying strictly on the same release calendar date until hitting the next firmware file,
+    # another device/version announcement, or a different date.
+    async for m in client.iter_messages(channel, min_id=anchor_id, reverse=True, limit=40):
+        if m.id <= anchor_id or firmware_name(m):
+            if firmware_name(m):
+                break
+            continue
+        m_dates = _msg_dates(m)
+        if rel_dates and m_dates and not (m_dates & rel_dates):
+            break
+        cap = (m.message or "").strip()
+        if cap:
+            iso = DATE_ISO_RE.search(cap)
+            if iso and release_date:
+                explicit_d = valid_iso_date(iso.group(1))
+                if explicit_d and explicit_d != release_date:
+                    break
+            rule = match_device(cap)
+            if rule and device_id and rule["id"] != device_id:
+                # Only allow multi-device posts if this device is also explicitly named.
+                target_rule = next((r for r in DEVICE_RULES if r["id"] == device_id), None)
+                low_cap = f" {cap.lower()} "
+                if not (target_rule and any(tok in low_cap for tok in target_rule["tokens"])):
+                    break
+            versions_in_cap = [f"v{vm.group(1)}".lower() for vm in VERSION_RE.finditer(cap)]
+            looks_like_release_header = bool(rule) or "new software" in cap.lower() or bool(iso)
+            if looks_like_release_header and versions_in_cap and version and version.lower() not in versions_in_cap:
+                break
+        accept_msg(m)
+
+    imgs.sort(key=lambda x: x.id)
+    return imgs, merge_note_texts(*ar_parts), merge_note_texts(*en_parts)
 
 
 if __name__ == "__main__":
