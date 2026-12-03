@@ -226,6 +226,11 @@ def release_tag_from_url(url, default_tag):
     return default_tag
 
 
+def version_tuple(ver):
+    nums = [int(x) for x in re.findall(r"\d+", ver or "")]
+    return tuple((nums + [0, 0, 0])[:3])
+
+
 def upsert(catalog, device_id, name, entry, max_per_device):
     dev = next((d for d in catalog["devices"] if d["id"] == device_id), None)
     if dev is None:
@@ -239,7 +244,7 @@ def upsert(catalog, device_id, name, entry, max_per_device):
         )
     ]
     ups.append(entry)
-    ups.sort(key=lambda u: u.get("date") or "", reverse=True)
+    ups.sort(key=lambda u: (u.get("date") or "", version_tuple(u.get("version"))), reverse=True)
     dev["updates"] = ups[:max_per_device]
 
 
@@ -343,7 +348,7 @@ async def main_async():
                 checksum = sha256(fw)
                 download_url = gh_upload(repo, tag, fw)
                 fw_hosted_this_run.add(did)
-                for i, img_msg in enumerate(await grouped_images(client, channel, msg)):
+                for i, img_msg in enumerate(await grouped_images(client, channel, msg, did, ver)):
                     if i >= MAX_IMAGES_PER_UPDATE:
                         break
                     ip = Path(tmp) / f"{did}_{ver}_{i}.jpg"
@@ -353,7 +358,7 @@ async def main_async():
                     if url:
                         images.append(url)
         elif repo and not needs_host and not images:
-            imgs = await grouped_images(client, channel, msg)
+            imgs = await grouped_images(client, channel, msg, did, ver)
             if imgs:
                 print(f"  + backfilling {len(imgs)} image(s) for {meta['name']} {ver} ({date})")
                 with tempfile.TemporaryDirectory() as tmp:
@@ -399,8 +404,8 @@ async def main_async():
             f.write(f"changed={'true' if changed else 'false'}\n")
 
 
-async def grouped_images(client, channel, msg):
-    """Photos in the same album (grouped_id) OR adjacent photo-only messages posted right next to the firmware."""
+async def grouped_images(client, channel, msg, device_id=None, version=None):
+    """Photos in the same album (grouped_id) OR adjacent photo-only messages belonging strictly to this release."""
     out = []
     if msg.grouped_id:
         async for m in client.iter_messages(channel, limit=20, min_id=msg.id - 10, max_id=msg.id + 10):
@@ -409,13 +414,31 @@ async def grouped_images(client, channel, msg):
         if out:
             return out
 
-    # Fallback: Telegram channels often post update screenshots immediately before/after the .bin post.
-    async for m in client.iter_messages(channel, limit=8, min_id=msg.id - 4, max_id=msg.id + 4):
-        if m.id == msg.id or not m.photo or m.document:
-            continue
-        if msg.date and m.date and abs((m.date - msg.date).total_seconds()) <= 180:
-            out.append(m)
-    return out
+    # Fallback: scan strictly backward and forward until hitting ANY other document/firmware post
+    # or an unrelated device/album so we never leak photos from a previous release or another box.
+    async def scan_side(msgs):
+        collected = []
+        for m in msgs:
+            if m.document:
+                break
+            if not m.photo or m.grouped_id:
+                continue
+            if msg.date and m.date and abs((m.date - msg.date).total_seconds()) > 120:
+                break
+            cap = (m.message or "").strip()
+            if cap:
+                rule = match_device(cap)
+                if rule and device_id and rule["id"] != device_id:
+                    break
+                vm = VERSION_RE.search(cap)
+                if vm and version and f"v{vm.group(1)}".lower() != version.lower():
+                    break
+            collected.append(m)
+        return collected
+
+    before = [m async for m in client.iter_messages(channel, limit=4, max_id=msg.id) if m.id < msg.id]
+    after = list(reversed([m async for m in client.iter_messages(channel, limit=4, min_id=msg.id) if m.id > msg.id]))
+    return list(reversed(await scan_side(before))) + await scan_side(after)
 
 
 if __name__ == "__main__":

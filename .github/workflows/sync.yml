@@ -3,7 +3,7 @@ name: Tiger OTA sync
 # Runs in GitHub's cloud — no personal PC needed.
 on:
   schedule:
-    - cron: "*/15 * * * *"  # every 15 minutes (fastest reliable on GitHub's scheduler)
+    - cron: "*/5 * * * *"  # every 5 minutes (fastest reliable interval on GitHub Actions)
   workflow_dispatch: {}       # manual run button
 
 permissions:
