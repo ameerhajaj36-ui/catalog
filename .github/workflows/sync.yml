@@ -36,7 +36,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CATALOG_PATH: catalog.json
           MAX_PER_DEVICE: "3"
-          SCAN_LIMIT: "250"
+          SCAN_LIMIT: "800"
         run: python -u tools/telegram_ota_sync.py
 
       - name: Commit catalog.json if it changed
