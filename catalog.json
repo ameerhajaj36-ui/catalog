@@ -1,7 +1,20 @@
 {
   "version": "1.3.0",
-  "lastUpdated": "2026-12-03",
-  "apps": [],
+  "lastUpdated": "2026-12-04",
+  "apps": [
+    {
+      "id": "tigereasy-app",
+      "name": "Tiger Easy",
+      "version": "1.2.1",
+      "apkUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/tigereasy-v1.2.1/TigerEasy-v1.2.1.apk",
+      "packageName": "com.tigereasy.app",
+      "versionCode": 4,
+      "sizeMB": 2.51,
+      "description": "إصلاحات عامة للتطبيق",
+      "source": "direct",
+      "devices": ["all"]
+    }
+  ],
   "devices": [
     {
       "id": "one_billion_l1",
