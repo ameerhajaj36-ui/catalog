@@ -12,7 +12,9 @@
       "sizeMB": 2.52,
       "description": "إصلاحات عامة للتطبيق",
       "source": "direct",
-      "devices": ["all"]
+      "devices": [
+        "all"
+      ]
     }
   ],
   "devices": [
@@ -33,7 +35,9 @@
           "checksum": "e2b29e44307d7e7611e8c24e80b18c1f96864ee0329bca75967dfe474f1e22f1",
           "notesAr": null,
           "notesEn": "New UI for TIGER Team",
-          "images": []
+          "images": [
+            "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_l1-v3.1.2-2026-11-13/one_billion_l1_v3.1.2_0.hd.jpg"
+          ]
         },
         {
           "version": "v3.0.9",
