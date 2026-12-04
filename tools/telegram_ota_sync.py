@@ -1,46 +1,33 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Tiger Easy — Telegram OTA sync (cloud / CI)
-===========================================
+Tiger Easy — Fast Telegram OTA sync (7 Android models only)
+===========================================================
 
-Runs in GitHub Actions on a schedule. Reads the Tiger firmware Telegram channel, and for every
-firmware post it:
-  * identifies the device and version/date/size,
-  * splits the "what's new" notes into Arabic / English,
-  * collects the post's images,
-  * downloads the firmware + images and uploads them to this repo's GitHub Releases
-    (permanent public links),
-  * writes catalog.json keeping the latest 3 versions per device.
-
-The end-user app then reads catalog.json (raw.githubusercontent) and everything works for everyone,
-with no personal PC and no Telegram app kept open.
-
-Auth: a Telethon StringSession created ONCE (see tools/gen_session.py), stored as the
-TG_STRING_SESSION repo secret. The channel is private, so a real member account is required.
-
-Environment (provided by the workflow from repo secrets / variables):
-    TG_API_ID, TG_API_HASH, TG_STRING_SESSION   -> Telegram login
-    TG_CHANNEL                                   -> channel id/username you joined
-    GH_REPO                                      -> "owner/catalog" (for release uploads)
-    CATALOG_PATH                                 -> catalog.json path (default ./catalog.json)
-    MAX_PER_DEVICE                               -> versions kept per device (default 3)
-    SCAN_LIMIT                                   -> how many recent messages to scan (default 200)
+Runs in GitHub Actions on a 5-minute schedule with an active real-time watch
+window so newly posted firmware files, delayed release notes, and screenshots
+for the 7 supported Tiger Android models are mirrored within ~15-60 seconds,
+while keeping strictly the newest 3 releases per model and pruning removed
+firmware releases/assets from GitHub Releases automatically.
 """
 
+import asyncio
+import hashlib
 import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from telethon import TelegramClient
+from telethon import TelegramClient, events
+from telethon.errors import FloodWaitError, RpcCallFailError, ServerError
 from telethon.sessions import StringSession
 
-# device id -> tokens that identify it in a caption/filename (checked in order; first match wins)
+# Exactly the 7 supported Tiger Android receiver models — ignore everything else.
 DEVICE_RULES = [
     {"id": "premium_x18800",     "name": "Tiger Premium X18800 AI-SR",             "tokens": ["x18800"]},
     {"id": "premium_x18000_pro", "name": "Tiger Premium X18000 PRO 8K",            "tokens": ["x18000 pro", "x18000_pro", "x18000pro"]},
@@ -53,23 +40,23 @@ DEVICE_RULES = [
 
 VERSION_RE = re.compile(r"\b[vV](\d+\.\d+(?:\.\d+)?)\b")
 DATE_ISO_RE = re.compile(r"Date\s*:?\s*(\d{4}-\d{2}-\d{2})", re.IGNORECASE)
-DATE_NAME_RE = re.compile(r"\b(\d{2})(\d{2})(\d{4})\b")  # ddMMyyyy in a filename
+DATE_NAME_RE = re.compile(r"\b(\d{2})(\d{2})(\d{4})\b")
 ARABIC_RE = re.compile(r"[؀-ۿ]")
 FW_EXT = (".bin", ".zip")
 
-# Only Android receivers belong in this app. These ids are all Android; non-Android posts
-# (e.g. "One Million V6" / "Linux 4K") match no rule and are skipped. This keeps the guard explicit.
 ANDROID_IDS = {r["id"] for r in DEVICE_RULES}
 NON_ANDROID_RE = re.compile(r"\blinux\b", re.IGNORECASE)
 
-# Keep update images crisp for TV displays while staying lightweight.
 IMG_MAX_WIDTH = 960
 IMG_JPEG_QUALITY = 78
 MAX_IMAGES_PER_UPDATE = 10
 
+_DECOR_STRIP = " \t\r\n-—=_•·*|/\\🔸🔹✅☑️▶️⭐📌🆕🔥⚡📲📡🛠️🎁🚀✨⬇️⬆️➡️⬅️✔️❌⚠️📣🎉💎"
+_CHIP_RE = re.compile(r"^[A-Za-z0-9_\-]+$")
 
-def sh(args, **kw):
-    return subprocess.run(args, check=True, capture_output=True, text=True, **kw)
+
+def sh(args, check=True, **kw):
+    return subprocess.run(args, check=check, capture_output=True, text=True, **kw)
 
 
 def match_device(text):
@@ -78,11 +65,6 @@ def match_device(text):
         if any(tok in low for tok in rule["tokens"]):
             return rule
     return None
-
-
-_DECOR_STRIP = " \t\r\n-—=_•·*|/\\🔸🔹✅☑️▶️⭐📌🆕🔥⚡📲📡🛠️🎁🚀✨⬇️⬆️➡️⬅️✔️❌⚠️📣🎉💎"
-_EDGE_RE = re.compile(r"^[\s\W_]+(?=[^\w\u0600-\u06FF])")
-_CHIP_RE = re.compile(r"^[A-Za-z0-9_\-]+$")
 
 
 def split_notes(caption):
@@ -141,7 +123,6 @@ def parse(msg):
     if not fname or not fname.lower().endswith(FW_EXT):
         return None
     blob = f"{fname}\n{caption}"
-    # Android receivers only: skip anything that isn't a known Android model, or is marked Linux.
     if NON_ANDROID_RE.search(blob):
         return None
     rule = match_device(blob)
@@ -169,8 +150,6 @@ def parse(msg):
 def gh_upload(repo, tag, path):
     if not repo:
         return None
-    # GitHub Releases normalizes spaces and parentheses in uploaded asset filenames; upload a clean
-    # ASCII filename so the public download URL is always deterministic, and verify the real asset URL.
     clean_stem = re.sub(r"[^A-Za-z0-9_-]+", ".", path.stem).strip(".") or "file"
     clean_name = f"{clean_stem}{path.suffix}"
     upload_path = path if clean_name == path.name else path.with_name(clean_name)
@@ -181,19 +160,41 @@ def gh_upload(repo, tag, path):
     except subprocess.CalledProcessError:
         sh(["gh", "release", "create", tag, "--repo", repo, "--title", tag, "--notes", "Tiger OTA"])
     sh(["gh", "release", "upload", tag, str(upload_path), "--repo", repo, "--clobber"])
-    try:
-        assets_json = sh(["gh", "release", "view", tag, "--repo", repo, "--json", "assets"]).stdout
-        assets = json.loads(assets_json).get("assets", [])
-        match = next((a for a in assets if a.get("name") == upload_path.name), None)
-        if match and match.get("url"):
-            return match["url"]
-    except Exception:  # noqa: BLE001
-        pass
     return f"https://github.com/{repo}/releases/download/{tag}/{upload_path.name}"
 
 
+def prune_stale_github_releases(repo, catalog):
+    """Delete firmware releases & tags no longer present in the 3-per-device catalog."""
+    if not repo:
+        return
+    active_tags = set()
+    for dev in catalog.get("devices", []):
+        if dev.get("id") not in ANDROID_IDS:
+            continue
+        for u in dev.get("updates", []):
+            for url in [u.get("downloadUrl"), *(u.get("images") or [])]:
+                if url:
+                    m = re.search(r"/releases/download/([^/]+)/", str(url))
+                    if m:
+                        active_tags.add(m.group(1))
+    try:
+        out = sh(["gh", "release", "list", "--repo", repo, "--limit", "200", "--json", "tagName"]).stdout
+        releases = json.loads(out or "[]")
+    except Exception as e:  # noqa: BLE001
+        print(f"  ! could not list releases for pruning: {e}", file=sys.stderr)
+        return
+
+    device_prefixes = tuple(f"{did}-" for did in ANDROID_IDS)
+    for rel in releases:
+        tag = rel.get("tagName", "")
+        if tag.startswith(device_prefixes) and tag not in active_tags:
+            print(f"  - pruning obsolete release {tag} from {repo}")
+            res = sh(["gh", "release", "delete", tag, "--repo", repo, "--cleanup-tag", "--yes"], check=False)
+            if res.returncode != 0:
+                print(f"    ! prune warning ({tag}): {res.stderr.strip()}", file=sys.stderr)
+
+
 def compress_image(src: Path) -> Path:
-    """Shrink an update screenshot so it loads fast on slow links while preserving full aspect ratio."""
     try:
         from PIL import Image
         out = src.with_suffix(".hd.jpg")
@@ -210,7 +211,6 @@ def compress_image(src: Path) -> Path:
 
 
 def sha256(path):
-    import hashlib
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
@@ -221,7 +221,7 @@ def sha256(path):
 def load_catalog(path):
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
-    return {"version": "1.2.0", "lastUpdated": "", "apps": [], "devices": []}
+    return {"version": "1.3.0", "lastUpdated": "", "apps": [], "devices": []}
 
 
 def existing_entry(catalog, device_id, version, date, file_name=None):
@@ -265,13 +265,93 @@ def upsert(catalog, device_id, name, entry, max_per_device):
     dev["updates"] = ups[:max_per_device]
 
 
-async def resolve_channel(client, channel):
-    """Resolve TG_CHANNEL into a Telethon entity, whatever form it was given in:
-    a numeric id (-100...), a @username / t.me/name, or a private invite link (t.me/+hash).
-    The account must already be a member of the channel."""
-    channel = str(channel).strip()
+def _msg_dates(m, explicit_date=None):
+    dates = set()
+    if explicit_date:
+        dates.add(explicit_date)
+    if m.date:
+        dates.add(m.date.strftime("%Y-%m-%d"))
+        dates.add((m.date + timedelta(hours=3)).strftime("%Y-%m-%d"))
+    return dates
 
-    # Private invite link or bare hash: t.me/+HASH, t.me/joinchat/HASH, or +HASH
+
+def _adjacent_dates(rel_dates):
+    expanded = set(rel_dates)
+    for d in rel_dates:
+        try:
+            dt = datetime.strptime(d, "%Y-%m-%d")
+            expanded.add((dt + timedelta(days=1)).strftime("%Y-%m-%d"))
+        except ValueError:
+            pass
+    return expanded
+
+
+async def collect_release_context(client, channel, msg, device_id=None, version=None, release_date=None):
+    imgs = []
+    seen_img_ids = set()
+    seen_msg_ids = set()
+    ar_parts = []
+    en_parts = []
+    rel_dates = _msg_dates(msg, release_date)
+    allowed_dates = _adjacent_dates(rel_dates)
+    anchor_id = msg.id
+
+    def accept_msg(m):
+        if m.id in seen_msg_ids:
+            return
+        seen_msg_ids.add(m.id)
+        if m.photo and m.id not in seen_img_ids:
+            seen_img_ids.add(m.id)
+            imgs.append(m)
+        if m.id != msg.id:
+            cap = (m.message or "").strip()
+            if cap:
+                na, ne = split_notes(cap)
+                if na:
+                    ar_parts.append(na)
+                if ne:
+                    en_parts.append(ne)
+
+    if msg.grouped_id:
+        async for m in client.iter_messages(channel, min_id=msg.id - 12, max_id=msg.id + 12, limit=25):
+            if m.grouped_id == msg.grouped_id:
+                accept_msg(m)
+                if m.id > anchor_id:
+                    anchor_id = m.id
+
+    async for m in client.iter_messages(channel, min_id=anchor_id, reverse=True, limit=60):
+        if m.id <= anchor_id:
+            continue
+        if firmware_name(m):
+            break
+        m_dates = _msg_dates(m)
+        if allowed_dates and m_dates and not (m_dates & allowed_dates):
+            break
+        cap = (m.message or "").strip()
+        if cap:
+            iso = DATE_ISO_RE.search(cap)
+            if iso and release_date:
+                explicit_d = valid_iso_date(iso.group(1))
+                if explicit_d and explicit_d != release_date:
+                    break
+            rule = match_device(cap)
+            if rule and device_id and rule["id"] != device_id:
+                target_rule = next((r for r in DEVICE_RULES if r["id"] == device_id), None)
+                low_cap = f" {cap.lower()} "
+                if not (target_rule and any(tok in low_cap for tok in target_rule["tokens"])):
+                    break
+            versions_in_cap = [f"v{vm.group(1)}".lower() for vm in VERSION_RE.finditer(cap)]
+            looks_like_release_header = bool(rule) or "new software" in cap.lower() or bool(iso)
+            if looks_like_release_header and versions_in_cap and version and version.lower() not in versions_in_cap:
+                break
+        accept_msg(m)
+
+    imgs.sort(key=lambda x: x.id)
+    return imgs, merge_note_texts(*ar_parts), merge_note_texts(*en_parts)
+
+
+async def resolve_channel(client, channel):
+    channel = str(channel).strip()
     m = re.search(r"(?:t\.me/\+|t\.me/joinchat/|^\+)([\w-]+)", channel)
     if m:
         from telethon.tl.functions.messages import CheckChatInviteRequest
@@ -279,76 +359,60 @@ async def resolve_channel(client, channel):
         invite = await client(CheckChatInviteRequest(m.group(1)))
         if isinstance(invite, ChatInviteAlready):
             return invite.chat
-        raise ValueError(
-            "The account is not a member of this invite-link channel. "
-            "Join the channel once with that account, then re-run."
-        )
+        raise ValueError("Account is not a member of invite-link channel.")
 
-    # Public username in a t.me link -> keep just the username
     m = re.search(r"t\.me/([\w]+)", channel)
     if m:
         channel = m.group(1)
 
-    # Numeric id like -1001866422667 must be an int for get_entity
-    if channel.lstrip("-").isdigit():
-        channel = int(channel)
-
-    return await client.get_entity(channel)
-
-
-async def main_async():
-    api_id = int(os.environ["TG_API_ID"])
-    api_hash = os.environ["TG_API_HASH"]
-    session = os.environ["TG_STRING_SESSION"]
-    channel = os.environ["TG_CHANNEL"]
-    repo = os.environ.get("GH_REPO", "")
-    catalog_path = Path(os.environ.get("CATALOG_PATH", "catalog.json"))
-    max_per_device = int(os.environ.get("MAX_PER_DEVICE", "3"))
-    scan_limit = int(os.environ.get("SCAN_LIMIT", "200"))
-
-    catalog = load_catalog(catalog_path)
-    client = TelegramClient(StringSession(session), api_id, api_hash)
-    await client.start()
-
-    # Loading dialogs first puts every channel the account is a member of into Telethon's entity
-    # cache, so a private channel resolves by id afterwards.
+    target = int(channel) if channel.lstrip("-").isdigit() else channel
     try:
+        return await client.get_entity(target)
+    except Exception:
+        # Warm entity cache only when direct resolution failed.
         await client.get_dialogs()
-        channel = await resolve_channel(client, channel)
+        return await client.get_entity(target)
+
+
+def commit_and_push_catalog(catalog_path):
+    if not os.environ.get("AUTO_COMMIT_PUSH"):
+        return
+    try:
+        sh(["git", "config", "user.name", "tiger-ota-bot"])
+        sh(["git", "config", "user.email", "actions@users.noreply.github.com"])
+        sh(["git", "add", str(catalog_path)])
+        commit = sh(["git", "commit", "-m", "Update catalog from Telegram"], check=False)
+        if commit.returncode == 0:
+            sh(["git", "pull", "--rebase", "origin", "main"], check=False)
+            sh(["git", "push", "origin", "main"])
+            print("Committed and pushed catalog.json immediately.")
     except Exception as e:  # noqa: BLE001
-        print(f"Could not resolve channel {channel!r}: {e}", file=sys.stderr)
-        await client.disconnect()
-        sys.exit(1)
-    print(f"Connected. Scanning last {scan_limit} messages of the channel")
+        print(f"  ! git push deferred to workflow step: {e}", file=sys.stderr)
 
-    seen_versions = {}  # device_id -> set, to keep only the newest MAX distinct versions
-    fw_hosted_this_run = set()  # device ids that used their one firmware-host budget this run
-    # Firmware files are huge (up to ~1.5 GB), so a run re-hosts at most ONE firmware per device:
-    # the newest version that doesn't yet have a direct link. Across successive runs this backfills
-    # the kept versions (newest first) until all MAX_PER_DEVICE have a direct download, while every
-    # single run stays short. Versions already hosted are carried over untouched. REHOST_ALL=1 hosts
-    # every missing version in one run instead.
-    rehost_all = os.environ.get("REHOST_ALL", "").strip() in ("1", "true", "yes")
-    changed = False
 
+async def sync_once(client, channel, repo, catalog_path, max_per_device, scan_limit):
+    catalog = load_catalog(catalog_path)
+    # Enforce strictly the 7 supported Android models in catalog["devices"].
+    before_count = len(catalog.get("devices", []))
+    catalog["devices"] = [d for d in catalog.get("devices", []) if d.get("id") in ANDROID_IDS]
+    changed = len(catalog["devices"]) != before_count
+
+    seen_versions = {}
     async for msg in client.iter_messages(channel, limit=scan_limit):
         meta = parse(msg)
         if not meta:
             continue
         did, ver, date = meta["device_id"], meta["version"], meta["date"]
         dev_seen = seen_versions.setdefault(did, set())
-        # Keep each device's newest max_per_device FILES, by date (version, date) is one release.
         key = (ver, date)
-        if key in dev_seen:
-            continue
-        if len(dev_seen) >= max_per_device:
+        if key in dev_seen or len(dev_seen) >= max_per_device:
             continue
         dev_seen.add(key)
 
         prev = existing_entry(catalog, did, ver, date, meta["fileName"])
         prev_url = prev.get("downloadUrl") if prev else None
         needs_host = prev_url is None
-        rehost_fw = bool(repo) and needs_host and (rehost_all or did not in fw_hosted_this_run)
+        rehost_fw = bool(repo) and needs_host
 
         download_url = prev_url
         checksum = prev.get("checksum") if prev else None
@@ -376,7 +440,6 @@ async def main_async():
                 await msg.download_media(file=str(fw))
                 checksum = sha256(fw)
                 download_url = gh_upload(repo, tag, fw)
-                fw_hosted_this_run.add(did)
                 for i, img_msg in enumerate(target_imgs):
                     ip = Path(tmp) / f"{did}_{ver}_{i}.jpg"
                     await img_msg.download_media(file=str(ip))
@@ -401,16 +464,16 @@ async def main_async():
         elif repo and not needs_host and not target_imgs and images:
             images = []
             uploaded_images = True
-        elif needs_host:
-            print(f"  . queued {meta['name']} {ver} (will host next run)")
 
-        notes_ar = merged_ar or (prev.get("notesAr") if prev else None)
-        notes_en = merged_en or (prev.get("notesEn") if prev else None)
+        notes_ar = merge_note_texts(prev.get("notesAr") if prev else None, merged_ar)
+        notes_en = merge_note_texts(prev.get("notesEn") if prev else None, merged_en)
         notes_changed = bool(prev) and (
             notes_ar != prev.get("notesAr") or notes_en != prev.get("notesEn")
         )
         if prev and (uploaded_images or notes_changed):
             print(f"  ~ updated {meta['name']} {ver} ({date}): imgs={len(images)}, ar={bool(notes_ar)}, en={bool(notes_en)}")
+
+        before_len = len(next((d.get("updates", []) for d in catalog["devices"] if d["id"] == did), []))
         upsert(catalog, did, meta["name"], {
             "version": ver, "date": meta["date"], "sizeMB": meta["sizeMB"],
             "source": "telegram_ota", "fileName": meta["fileName"],
@@ -419,107 +482,98 @@ async def main_async():
             "checksum": checksum, "notesAr": notes_ar, "notesEn": notes_en,
             "images": images,
         }, max_per_device)
-        if prev is None or rehost_fw or uploaded_images or notes_changed:
+        after_len = len(next((d.get("updates", []) for d in catalog["devices"] if d["id"] == did), []))
+        if prev is None or rehost_fw or uploaded_images or notes_changed or after_len != before_len:
             changed = True
 
-    await client.disconnect()
     if changed:
         catalog["lastUpdated"] = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         catalog_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8")
+        prune_stale_github_releases(repo, catalog)
+        commit_and_push_catalog(catalog_path)
         print(f"Updated {catalog_path}")
     else:
+        prune_stale_github_releases(repo, catalog)
         print("No new firmware.")
-    # Signal the workflow whether to commit.
+    return changed
+
+
+async def main_async():
+    api_id = int(os.environ["TG_API_ID"])
+    api_hash = os.environ["TG_API_HASH"]
+    session = os.environ["TG_STRING_SESSION"]
+    channel_spec = os.environ["TG_CHANNEL"]
+    repo = os.environ.get("GH_REPO", "")
+    catalog_path = Path(os.environ.get("CATALOG_PATH", "catalog.json"))
+    max_per_device = int(os.environ.get("MAX_PER_DEVICE", "3"))
+    scan_limit = int(os.environ.get("SCAN_LIMIT", "250"))
+    watch_seconds = int(os.environ.get("WATCH_SECONDS", "240"))
+
+    client = TelegramClient(StringSession(session), api_id, api_hash)
+
+    for attempt in range(3):
+        try:
+            await client.start()
+            channel = await resolve_channel(client, channel_spec)
+            break
+        except (ServerError, RpcCallFailError, FloodWaitError, TimeoutError, OSError) as e:
+            print(f"Transient Telegram error ({attempt + 1}/3): {e}", file=sys.stderr)
+            if attempt == 2:
+                # Never trigger noisy CI failure emails on transient Telegram server hiccups.
+                await client.disconnect()
+                return False
+            await asyncio.sleep(5)
+        except Exception as e:  # noqa: BLE001
+            print(f"Could not resolve channel {channel_spec!r}: {e}", file=sys.stderr)
+            await client.disconnect()
+            return False
+
+    print(f"Connected. Scanning {scan_limit} messages (7 Android models only, watch={watch_seconds}s)")
+    any_changed = False
+    try:
+        if await sync_once(client, channel, repo, catalog_path, max_per_device, scan_limit):
+            any_changed = True
+
+        if watch_seconds > 0:
+            trigger = asyncio.Event()
+
+            @client.on(events.NewMessage(chats=channel))
+            async def _on_new(event):
+                msg = event.message
+                txt = (msg.message or "") + " " + (firmware_name(msg) or "")
+                # Ignore clearly unrelated Linux/other-brand chatter unless it's a photo/note follow-up.
+                if NON_ANDROID_RE.search(txt):
+                    return
+                if firmware_name(msg) and not parse(msg):
+                    return
+                trigger.set()
+
+            deadline = time.monotonic() + watch_seconds
+            while time.monotonic() < deadline:
+                remaining = max(1.0, deadline - time.monotonic())
+                try:
+                    await asyncio.wait_for(trigger.wait(), timeout=min(remaining, 30.0))
+                    trigger.clear()
+                    # Brief settle window so album screenshots/captions arriving together sync in one batch.
+                    await asyncio.sleep(6.0)
+                    if await sync_once(client, channel, repo, catalog_path, max_per_device, 80):
+                        any_changed = True
+                except asyncio.TimeoutError:
+                    continue
+    except (ServerError, RpcCallFailError, FloodWaitError, TimeoutError, OSError) as e:
+        print(f"Transient Telegram interruption during watch: {e}", file=sys.stderr)
+    finally:
+        await client.disconnect()
+
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-            f.write(f"changed={'true' if changed else 'false'}\n")
-
-
-def _msg_dates(m, explicit_date=None):
-    """Calendar dates associated with a Telegram message (UTC and UTC+3 channel local time)."""
-    dates = set()
-    if explicit_date:
-        dates.add(explicit_date)
-    if m.date:
-        dates.add(m.date.strftime("%Y-%m-%d"))
-        dates.add((m.date + timedelta(hours=3)).strftime("%Y-%m-%d"))
-    return dates
-
-
-async def collect_release_context(client, channel, msg, device_id=None, version=None, release_date=None):
-    """Collect all photos AND Arabic/English release notes posted on the same date directly
-    underneath this firmware post (plus its own album group, if any)."""
-    imgs = []
-    seen_img_ids = set()
-    seen_msg_ids = set()
-    ar_parts = []
-    en_parts = []
-    rel_dates = _msg_dates(msg, release_date)
-    anchor_id = msg.id
-
-    def accept_msg(m):
-        if m.id in seen_msg_ids:
-            return
-        seen_msg_ids.add(m.id)
-        if m.photo and m.id not in seen_img_ids:
-            seen_img_ids.add(m.id)
-            imgs.append(m)
-        if m.id != msg.id:
-            cap = (m.message or "").strip()
-            if cap:
-                na, ne = split_notes(cap)
-                if na:
-                    ar_parts.append(na)
-                if ne:
-                    en_parts.append(ne)
-
-    # 1. Any photos/captions bundled in the same Telegram media group as the firmware itself.
-    if msg.grouped_id:
-        async for m in client.iter_messages(channel, min_id=msg.id - 12, max_id=msg.id + 12, limit=25):
-            if m.grouped_id == msg.grouped_id:
-                accept_msg(m)
-                if m.id > anchor_id:
-                    anchor_id = m.id
-
-    # 2. Scan directly UNDERNEATH the firmware post in strict chronological order (reverse=True),
-    # staying strictly on the same release calendar date until hitting the next firmware file,
-    # another device/version announcement, or a different date.
-    async for m in client.iter_messages(channel, min_id=anchor_id, reverse=True, limit=40):
-        if m.id <= anchor_id or firmware_name(m):
-            if firmware_name(m):
-                break
-            continue
-        m_dates = _msg_dates(m)
-        if rel_dates and m_dates and not (m_dates & rel_dates):
-            break
-        cap = (m.message or "").strip()
-        if cap:
-            iso = DATE_ISO_RE.search(cap)
-            if iso and release_date:
-                explicit_d = valid_iso_date(iso.group(1))
-                if explicit_d and explicit_d != release_date:
-                    break
-            rule = match_device(cap)
-            if rule and device_id and rule["id"] != device_id:
-                # Only allow multi-device posts if this device is also explicitly named.
-                target_rule = next((r for r in DEVICE_RULES if r["id"] == device_id), None)
-                low_cap = f" {cap.lower()} "
-                if not (target_rule and any(tok in low_cap for tok in target_rule["tokens"])):
-                    break
-            versions_in_cap = [f"v{vm.group(1)}".lower() for vm in VERSION_RE.finditer(cap)]
-            looks_like_release_header = bool(rule) or "new software" in cap.lower() or bool(iso)
-            if looks_like_release_header and versions_in_cap and version and version.lower() not in versions_in_cap:
-                break
-        accept_msg(m)
-
-    imgs.sort(key=lambda x: x.id)
-    return imgs, merge_note_texts(*ar_parts), merge_note_texts(*en_parts)
+            f.write(f"changed={'true' if any_changed else 'false'}\n")
+    return any_changed
 
 
 if __name__ == "__main__":
     for v in ("TG_API_ID", "TG_API_HASH", "TG_STRING_SESSION", "TG_CHANNEL"):
         if not os.environ.get(v):
-            print(f"Missing env: {v}", file=sys.stderr)
-            sys.exit(2)
-    import asyncio
+            print(f"Skipping OTA sync: missing env {v} (not configured on this repository).")
+            sys.exit(0)
     asyncio.run(main_async())
