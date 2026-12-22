@@ -9,7 +9,7 @@
       "apkUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/tigereasy-v1.3.1/TigerEasy-v1.3.1.apk",
       "packageName": "com.tigereasy.app",
       "versionCode": 7,
-      "sizeMB": 2.87,
+      "sizeMB": 2.89,
       "source": "direct",
       "devices": [
         "all"
