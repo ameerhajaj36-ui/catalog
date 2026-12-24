@@ -1,6 +1,6 @@
 {
   "version": "1.3.0",
-  "lastUpdated": "2026-12-04",
+  "lastUpdated": "2026-12-24",
   "apps": [
     {
       "id": "tigereasy-app",
@@ -182,6 +182,19 @@
       "androidStatus": "confirmed",
       "updates": [
         {
+          "version": "v5.0.8",
+          "date": "2026-12-24",
+          "sizeMB": 1059.41,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_V2_ALEXANDRE_Ember_V5.0.8_24122026.bin",
+          "downloadUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v2-v5.0.8-2026-12-24/TIGER_ONE_BILLION_V2_ALEXANDRE_Ember_V5.0.8_24122026.bin",
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": "3c289d6ab8bcd9022b2260dc647bcabc6f80bb56d7d467e3171ab20141baae76",
+          "notesAr": null,
+          "notesEn": "S905X3_S2+OTT 8K\nNew UI for TIGER Team",
+          "images": []
+        },
+        {
           "version": "v5.0.5",
           "date": "2026-11-13",
           "sizeMB": 1082.35,
@@ -206,27 +219,6 @@
           "notesAr": null,
           "notesEn": "S905X3_S2+OTT 8K\n1 - Add ForeverTV in APPS.\n2 - Audio Menu UI Adjustment.\n3 - Fix Channellist press APP Select list 2-3  Stype not Saved issue.",
           "images": []
-        },
-        {
-          "version": "v5.0.3",
-          "date": "2026-10-14",
-          "sizeMB": 1079.57,
-          "source": "telegram_ota",
-          "fileName": "TIGER_ONE_BILLION_V2_ALEXANDRE_V5.0.3_13102026.bin",
-          "downloadUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v2-v5.0.3-2026-10-14/TIGER_ONE_BILLION_V2_ALEXANDRE_V5.0.3_13102026.bin",
-          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
-          "checksum": "f17595cdaec2d425998d9b2b244289549d9c0a956b60dd8fbef56dd6b286ba15",
-          "notesAr": null,
-          "notesEn": "S905X3_S2+OTT 8K\n1 - 🆕 📢 ♦️ - Exclusively and for the first time in Amlogic X3 devices Add logo the service provider's logo In Zoom Signal feature.\n2 - 🆕 📢 ♦️ - Exclusively and for the first time in Amlogic X3\ndevices Add Satellite Finder\n3 - 🆕 📢 ♦️ - Exclusively and for the first time in Amlogic X3 In the channel list, add an \"Apps\" button for the \"List 2\" or \"List 3\" feature.\n4 - Add the program Replay feature\nAdd automatically display in the highest available quality.\n5 - Add the number of 4K channels found after completing the channel scan under the H.265 option.\n6 - Add new Style design In the Antenna Setup menu, when pressing the F1 button,the Zoom Signal  to be displayed.\n7 - remove the option that displays installed applications in the HOME menu of the SAT menu.\n8 - TimeShift interface by a small, clear gap between the timer indicator and the TimeShift box.",
-          "images": [
-            "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v2-v5.0.3-2026-10-14/one_billion_v2_v5.0.3_0.hd.jpg",
-            "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v2-v5.0.3-2026-10-14/one_billion_v2_v5.0.3_1.hd.jpg",
-            "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v2-v5.0.3-2026-10-14/one_billion_v2_v5.0.3_2.hd.jpg",
-            "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v2-v5.0.3-2026-10-14/one_billion_v2_v5.0.3_3.hd.jpg",
-            "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v2-v5.0.3-2026-10-14/one_billion_v2_v5.0.3_4.hd.jpg",
-            "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v2-v5.0.3-2026-10-14/one_billion_v2_v5.0.3_5.hd.jpg",
-            "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v2-v5.0.3-2026-10-14/one_billion_v2_v5.0.3_6.hd.jpg"
-          ]
         }
       ]
     },
@@ -236,6 +228,19 @@
       "brand": "Tiger",
       "androidStatus": "confirmed",
       "updates": [
+        {
+          "version": "v5.0.8",
+          "date": "2026-12-24",
+          "sizeMB": 1059.4,
+          "source": "telegram_ota",
+          "fileName": "TIGER_ONE_BILLION_V1_PRO_Ember_V5.0.8_24122026.bin",
+          "downloadUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v1_pro-v5.0.8-2026-12-24/TIGER_ONE_BILLION_V1_PRO_Ember_V5.0.8_24122026.bin",
+          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
+          "checksum": "3eab5c401e12d61028067982ede4ef6752ed8ab261075b8788b5b93e588d8961",
+          "notesAr": null,
+          "notesEn": "S905X3_S2+OTT 8K\nNew UI for TIGER Team",
+          "images": []
+        },
         {
           "version": "v5.0.5",
           "date": "2026-11-13",
@@ -258,19 +263,6 @@
           "downloadUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v1_pro-v5.0.4-2026-10-28/TIGER_ONE_BILLION_V1_PRO_V5.0.4_28102026.bin",
           "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
           "checksum": "c1ece1d01f84d3b38a7a17f1436fa51fa2bbb047ccf6d12cdd6bd4f9c20db0d0",
-          "notesAr": null,
-          "notesEn": "S905X3_S2+OTT 8K",
-          "images": []
-        },
-        {
-          "version": "v5.0.3",
-          "date": "2026-10-14",
-          "sizeMB": 1079.6,
-          "source": "telegram_ota",
-          "fileName": "TIGER_ONE_BILLION_V1_PRO_V5.0.3_13102026 (1).bin",
-          "downloadUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v1_pro-v5.0.3-2026-10-14/TIGER_ONE_BILLION_V1_PRO_V5.0.3_13102026.1.bin",
-          "pageUrl": "https://t.me/+QR6_cUVzhNIwNmNi",
-          "checksum": "d2b32725b855b7bd2a96d167ec040b2c0e379245d2d63027f2c3a83d3d7d12ac",
           "notesAr": null,
           "notesEn": "S905X3_S2+OTT 8K",
           "images": []
