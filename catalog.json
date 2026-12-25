@@ -34,7 +34,9 @@
           "checksum": "91ea8b5a82a04b6949c043b15f225400b0a093ced2cb18df451768e90cc69a35",
           "notesAr": null,
           "notesEn": "New UI for TIGER Team\n1 - Fix wallpape issue.\n2 - Default sound to PCM.\n3 - Default Match score Not display.\n4 - Add a Lock option to the application management menu.\n5 - Other modify.",
-          "images": []
+          "images": [
+            "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_l1-v3.1.9-2026-12-25/one_billion_l1_v3.1.9_0.hd.jpg"
+          ]
         },
         {
           "version": "v3.1.2",
