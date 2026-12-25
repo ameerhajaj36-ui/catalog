@@ -2,6 +2,10 @@ name: Tiger OTA sync
 
 # Runs in GitHub's cloud — no personal PC needed.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/telegram_ota_sync.py"
   schedule:
     - cron: "*/5 * * * *"     # every 5 minutes (fastest schedule interval on GitHub Actions)
   workflow_dispatch: {}       # manual run button

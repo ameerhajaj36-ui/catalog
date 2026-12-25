@@ -32,15 +32,15 @@ DEVICE_RULES = [
     {"id": "premium_x18800",     "name": "Tiger Premium X18800 AI-SR",             "tokens": ["x18800"]},
     {"id": "premium_x18000_pro", "name": "Tiger Premium X18000 PRO 8K",            "tokens": ["x18000 pro", "x18000_pro", "x18000pro"]},
     {"id": "premium_x18000",     "name": "Tiger Premium X18000 8K",                "tokens": ["x18000"]},
-    {"id": "one_billion_v3",     "name": "One Billion V3 – Intelligence (AI-SR)", "tokens": ["one_billion_v3", "one billion v3", "one_billion v3", "s905x5m", "ai-sr"]},
-    {"id": "one_billion_l1",     "name": "One Billion L1",                        "tokens": ["one_billion_l1", "one billion l1", "hi3798", "hisi"]},
-    {"id": "one_billion_v2",     "name": "One Billion V2 – ALEXANDER",            "tokens": ["one_billion_v2", "one billion v2", "alexander", "alexandre"]},
-    {"id": "one_billion_v1_pro", "name": "One Billion V1 PRO",                    "tokens": ["one_billion_v1_pro", "one billion v1 pro", "v1_pro", "v1 pro"]},
+    {"id": "one_billion_v3",     "name": "One Billion V3 – Intelligence (AI-SR)", "tokens": ["one_billion_v3", "one billion v3", "one_billion v3", "one-billion-v3", "onebillionv3", "one_bilion_v3", "one bilion v3", "s905x5m", "ai-sr"]},
+    {"id": "one_billion_l1",     "name": "One Billion L1",                        "tokens": ["one_billion_l1", "one billion l1", "one-billion-l1", "onebillionl1", "one_bilion_l1", "one bilion l1", "hi3798", "hisi"]},
+    {"id": "one_billion_v2",     "name": "One Billion V2 – ALEXANDER",            "tokens": ["one_billion_v2", "one billion v2", "one-billion-v2", "onebillionv2", "one_bilion_v2", "one bilion v2", "alexander", "alexandre"]},
+    {"id": "one_billion_v1_pro", "name": "One Billion V1 PRO",                    "tokens": ["one_billion_v1_pro", "one billion v1 pro", "one-billion-v1-pro", "onebillionv1pro", "one_bilion_v1_pro", "one bilion v1 pro", "v1_pro", "v1 pro"]},
 ]
 
-VERSION_RE = re.compile(r"\b[vV](\d+\.\d+(?:\.\d+)?)\b")
+VERSION_RE = re.compile(r"(?:^|[^A-Za-z0-9])[vV](\d+\.\d+(?:\.\d+)?)(?=$|[^0-9])")
 DATE_ISO_RE = re.compile(r"Date\s*:?\s*(\d{4}-\d{2}-\d{2})", re.IGNORECASE)
-DATE_NAME_RE = re.compile(r"\b(\d{2})(\d{2})(\d{4})\b")
+DATE_NAME_RE = re.compile(r"(?:^|[^0-9])(\d{2})(\d{2})(\d{4})(?=$|[^0-9])")
 ARABIC_RE = re.compile(r"[؀-ۿ]")
 FW_EXT = (".bin", ".zip")
 
@@ -318,6 +318,34 @@ async def collect_release_context(client, channel, msg, device_id=None, version=
                 accept_msg(m)
                 if m.id > anchor_id:
                     anchor_id = m.id
+
+    # Inspect up to 5 messages immediately preceding the firmware file for notes/screenshots posted first.
+    async for m in client.iter_messages(channel, max_id=msg.id, limit=6):
+        if m.id >= msg.id:
+            continue
+        if firmware_name(m):
+            break
+        m_dates = _msg_dates(m)
+        if allowed_dates and m_dates and not (m_dates & allowed_dates):
+            break
+        cap = (m.message or "").strip()
+        if cap:
+            iso = DATE_ISO_RE.search(cap)
+            if iso and release_date:
+                explicit_d = valid_iso_date(iso.group(1))
+                if explicit_d and explicit_d != release_date:
+                    break
+            rule = match_device(cap)
+            if rule and device_id and rule["id"] != device_id:
+                target_rule = next((r for r in DEVICE_RULES if r["id"] == device_id), None)
+                low_cap = f" {cap.lower()} "
+                if not (target_rule and any(tok in low_cap for tok in target_rule["tokens"])):
+                    break
+            versions_in_cap = [f"v{vm.group(1)}".lower() for vm in VERSION_RE.finditer(cap)]
+            looks_like_release_header = bool(rule) or "new software" in cap.lower() or bool(iso)
+            if looks_like_release_header and versions_in_cap and version and version.lower() not in versions_in_cap:
+                break
+        accept_msg(m)
 
     async for m in client.iter_messages(channel, min_id=anchor_id, reverse=True, limit=60):
         if m.id <= anchor_id:
