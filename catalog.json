@@ -1,6 +1,6 @@
 {
   "version": "1.3.0",
-  "lastUpdated": "2026-12-24",
+  "lastUpdated": "2026-12-25",
   "apps": [
     {
       "id": "tigereasy-app",
@@ -192,7 +192,9 @@
           "checksum": "3c289d6ab8bcd9022b2260dc647bcabc6f80bb56d7d467e3171ab20141baae76",
           "notesAr": null,
           "notesEn": "S905X3_S2+OTT 8K\nNew UI for TIGER Team",
-          "images": []
+          "images": [
+            "https://github.com/ameerhajaj36-ui/catalog/releases/download/one_billion_v2-v5.0.8-2026-12-24/one_billion_v2_v5.0.8_0.hd.jpg"
+          ]
         },
         {
           "version": "v5.0.5",
