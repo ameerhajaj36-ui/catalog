@@ -465,7 +465,10 @@ async def sync_once(client, channel, repo, catalog_path, max_per_device, scan_li
             images = []
             with tempfile.TemporaryDirectory() as tmp:
                 fw = Path(tmp) / meta["fileName"]
-                await msg.download_media(file=str(fw))
+                if msg.document:
+                    await client.download_file(msg.document, file=str(fw), part_size_kb=512)
+                else:
+                    await msg.download_media(file=str(fw))
                 checksum = sha256(fw)
                 download_url = gh_upload(repo, tag, fw)
                 for i, img_msg in enumerate(target_imgs):

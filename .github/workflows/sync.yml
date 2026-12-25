@@ -20,6 +20,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
 
@@ -27,7 +28,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - run: pip install telethon pillow
+      - run: pip install telethon pillow && (pip install cryptg || true)
 
       - name: Sync catalog from Telegram
         id: sync
@@ -41,7 +42,7 @@ jobs:
           CATALOG_PATH: catalog.json
           MAX_PER_DEVICE: "3"
           SCAN_LIMIT: "250"
-          WATCH_SECONDS: "240"
+          WATCH_SECONDS: "2700"
           AUTO_COMMIT_PUSH: "1"
         run: python -u tools/telegram_ota_sync.py
 
