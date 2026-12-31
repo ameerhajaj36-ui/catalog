@@ -303,7 +303,7 @@
         رابط تحميل مباشر ودائم يتحدّث تلقائياً مع كل إصدار جديد — مصمّم خصيصاً للريموت وشاشات التلفاز ويدعم تطبيق <strong>AFTVnews Downloader</strong> بضغطة واحدة.
       </p>
       <div class="cta-row">
-        <a class="btn-primary" href="/TigerEasy.apk">
+        <a class="btn-primary" id="download-btn" href="https://github.com/ameerhajaj36-ui/catalog/releases/latest/download/TigerEasy.apk">
           تحميل Tiger Easy الآن (APK)
         </a>
         <a class="btn-outline" href="#downloader">
@@ -321,7 +321,7 @@
         هذا الرابط ثابت ودائم ويوجه تطبيق <strong>Downloader</strong> مباشرةً إلى أحدث نسخة من <code>Tiger Easy</code> تلقائياً بدون متصفح:
       </p>
       <div class="dl-url-box">
-        <code id="direct-url">/TigerEasy.apk</code>
+        <code id="direct-url">https://github.com/ameerhajaj36-ui/catalog/releases/latest/download/TigerEasy.apk</code>
         <button class="btn-outline" id="copy-btn" type="button" style="padding: 9px 18px; font-size: 0.9rem;">
           نسخ الرابط
         </button>
@@ -378,7 +378,12 @@
 
   <script>
     (function () {
-      const fullUrl = window.location.origin + "/TigerEasy.apk";
+      const isNetlify = window.location.hostname.endsWith("netlify.app");
+      const fullUrl = isNetlify
+        ? window.location.origin + "/TigerEasy.apk"
+        : "https://github.com/ameerhajaj36-ui/catalog/releases/latest/download/TigerEasy.apk";
+      const dlBtn = document.getElementById("download-btn");
+      if (dlBtn) dlBtn.href = fullUrl;
       const urlEl = document.getElementById("direct-url");
       if (urlEl) urlEl.textContent = fullUrl;
 
