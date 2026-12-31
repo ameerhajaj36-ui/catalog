@@ -303,7 +303,7 @@
         رابط تحميل مباشر ودائم يتحدّث تلقائياً مع كل إصدار جديد — مصمّم خصيصاً للريموت وشاشات التلفاز ويدعم تطبيق <strong>AFTVnews Downloader</strong> بضغطة واحدة.
       </p>
       <div class="cta-row">
-        <a class="btn-primary" id="download-btn" href="https://github.com/ameerhajaj36-ui/catalog/releases/latest/download/TigerEasy.apk">
+        <a class="btn-primary" id="download-btn" href="/TigerEasy.apk">
           تحميل Tiger Easy الآن (APK)
         </a>
         <a class="btn-outline" href="#downloader">
@@ -321,7 +321,7 @@
         هذا الرابط ثابت ودائم ويوجه تطبيق <strong>Downloader</strong> مباشرةً إلى أحدث نسخة من <code>Tiger Easy</code> تلقائياً بدون متصفح:
       </p>
       <div class="dl-url-box">
-        <code id="direct-url">https://github.com/ameerhajaj36-ui/catalog/releases/latest/download/TigerEasy.apk</code>
+        <code id="direct-url">/TigerEasy.apk</code>
         <button class="btn-outline" id="copy-btn" type="button" style="padding: 9px 18px; font-size: 0.9rem;">
           نسخ الرابط
         </button>
@@ -378,10 +378,7 @@
 
   <script>
     (function () {
-      const isNetlify = window.location.hostname.endsWith("netlify.app");
-      const fullUrl = isNetlify
-        ? window.location.origin + "/TigerEasy.apk"
-        : "https://github.com/ameerhajaj36-ui/catalog/releases/latest/download/TigerEasy.apk";
+      const fullUrl = window.location.origin + "/TigerEasy.apk";
       const dlBtn = document.getElementById("download-btn");
       if (dlBtn) dlBtn.href = fullUrl;
       const urlEl = document.getElementById("direct-url");
@@ -400,42 +397,6 @@
           setTimeout(() => { copyMsg.textContent = ""; }, 3000);
         });
       }
-
-      fetch("https://raw.githubusercontent.com/ameerhajaj36-ui/catalog/main/catalog.json?t=" + Math.floor(Date.now() / 60000))
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (!data) return;
-          const app = (data.apps || []).find((a) => a.id === "tigereasy-app" || a.packageName === "com.tigereasy.app");
-          if (app && app.version) {
-            const vb = document.getElementById("ver-badge");
-            if (vb) vb.textContent = "الإصدار الرسمي v" + app.version;
-            const ml = document.getElementById("app-meta");
-            if (ml && app.sizeMB) {
-              ml.textContent = "الحجم: " + app.sizeMB + " MB • Android 7.0+ (SDK 24–35) • توقيع رقمي V2 + V3";
-            }
-          }
-          if (Array.isArray(data.devices) && data.devices.length) {
-            const grid = document.getElementById("devices-grid");
-            if (grid) {
-              grid.innerHTML = "";
-              data.devices.forEach((d) => {
-                const latest = (d.updates || [])[0];
-                const card = document.createElement("div");
-                card.className = "device-card";
-                const nm = document.createElement("span");
-                nm.className = "device-name";
-                nm.textContent = d.name || d.id;
-                const vr = document.createElement("span");
-                vr.className = "device-ver";
-                vr.textContent = latest && latest.version ? latest.version : "قريباً";
-                card.appendChild(nm);
-                card.appendChild(vr);
-                grid.appendChild(card);
-              });
-            }
-          }
-        })
-        .catch(() => {});
     })();
   </script>
 </body>

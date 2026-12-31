@@ -43,11 +43,17 @@ export default async () => {
     // Keep verified fallback URL so Downloader never fails.
   }
 
-  return new Response(null, {
-    status: 302,
+  const upstream = await fetch(targetUrl, { redirect: "follow" });
+  if (!upstream.ok || !upstream.body) {
+    return new Response("APK temporarily unavailable", { status: 502 });
+  }
+
+  return new Response(upstream.body, {
+    status: 200,
     headers: {
-      Location: targetUrl,
-      "Cache-Control": "public, max-age=60",
+      "Content-Type": "application/vnd.android.package-archive",
+      "Content-Disposition": 'attachment; filename="TigerEasy.apk"',
+      "Cache-Control": "public, max-age=300",
     },
   });
 };
