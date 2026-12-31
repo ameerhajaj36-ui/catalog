@@ -5,10 +5,10 @@
     {
       "id": "tigereasy-app",
       "name": "Tiger Easy",
-      "version": "1.4.10",
-      "apkUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/tigereasy-v1.4.10/TigerEasy-v1.4.10.apk",
+      "version": "1.4.11",
+      "apkUrl": "https://github.com/ameerhajaj36-ui/catalog/releases/download/tigereasy-v1.4.11/TigerEasy-v1.4.11.apk",
       "packageName": "com.tigereasy.app",
-      "versionCode": 19,
+      "versionCode": 20,
       "sizeMB": 3.01,
       "source": "direct",
       "devices": [
