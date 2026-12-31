@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tiger Easy — التحميل الرسمي لرسيفرات تايقر أندرويد</title>
+  <meta name="description" content="المساعد الذكي لتحديث وصيانة رسيفرات تايقر أندرويد: التعرّف التلقائي على الموديل، التحميل السريع، مركز الريكفري، درع الأمان، والنسخ الاحتياطي الشامل على USB." />
+  <link rel="icon" href="assets/tiger_logo.png" type="image/png" />
+  <style>
+    :root {
+      --bg-top: #0b0d12;
+      --bg-bot: #1a0f08;
+      --surface: rgba(31, 27, 25, 0.88);
+      --surface-strong: #231d19;
+      --border: rgba(255, 130, 35, 0.22);
+      --ember: #ff7616;
+      --ember-soft: #ff9c4a;
+      --green: #38ce7a;
+      --text: #f5f6f8;
+      --muted: #bbb3ac;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Arial, system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 118, 22, 0.20), transparent 46%),
+        radial-gradient(circle at 85% 90%, rgba(16, 210, 130, 0.12), transparent 40%),
+        linear-gradient(180deg, var(--bg-top) 0%, #120d0a 55%, var(--bg-bot) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.65;
+    }
+
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 36px 20px 64px;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 28px 16px 34px;
+    }
+
+    .logo-wrap {
+      position: relative;
+      display: inline-block;
+      margin-bottom: 18px;
+    }
+
+    .logo-wrap img {
+      width: min(360px, 82vw);
+      height: auto;
+      filter: drop-shadow(0 12px 38px rgba(255, 118, 22, 0.35));
+      animation: floatLogo 4.2s ease-in-out infinite;
+    }
+
+    @keyframes floatLogo {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .version-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 18px;
+      border-radius: 999px;
+      background: rgba(255, 118, 22, 0.16);
+      border: 1px solid rgba(255, 152, 62, 0.55);
+      color: #ffd09a;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 16px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+
+    h1 {
+      font-size: clamp(1.55rem, 3.8vw, 2.35rem);
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .lead {
+      color: var(--muted);
+      max-width: 680px;
+      margin: 0 auto 26px;
+      font-size: 1.05rem;
+    }
+
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, #ff8a2b, var(--ember));
+      color: #160c05;
+      font-weight: 800;
+      font-size: 1.08rem;
+      padding: 15px 30px;
+      border-radius: 999px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(255, 118, 22, 0.38);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 34px rgba(255, 118, 22, 0.50);
+    }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 152, 62, 0.5);
+      background: rgba(40, 32, 26, 0.72);
+      color: var(--ember-soft);
+      font-weight: 700;
+      font-size: 0.98rem;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.18s ease;
+    }
+
+    .btn-outline:hover {
+      background: rgba(255, 118, 22, 0.16);
+    }
+
+    .meta-line {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 8px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px;
+      margin-top: 24px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .card h2 {
+      font-size: 1.25rem;
+      color: var(--ember-soft);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dl-url-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: #14110f;
+      border: 1px solid rgba(255, 152, 62, 0.35);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin: 12px 0;
+    }
+
+    .dl-url-box code {
+      direction: ltr;
+      unicode-bidi: isolate;
+      color: #ffd7aa;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.98rem;
+      word-break: break-all;
+    }
+
+    .copy-msg {
+      color: var(--green);
+      font-size: 0.9rem;
+      font-weight: 600;
+      min-height: 22px;
+    }
+
+    .steps {
+      margin-top: 10px;
+      padding-right: 20px;
+      color: var(--muted);
+    }
+
+    .steps li {
+      margin-bottom: 6px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .feat {
+      background: var(--surface-strong);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .feat h3 {
+      font-size: 1rem;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .feat p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .device-card {
+      background: var(--surface-strong);
+      border: 1px solid rgba(255, 118, 22, 0.16);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .device-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .device-ver {
+      direction: ltr;
+      unicode-bidi: isolate;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 206, 122, 0.14);
+      border: 1px solid rgba(56, 206, 122, 0.45);
+      color: var(--green);
+      font-weight: 700;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 44px;
+      padding-top: 26px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .qayvex {
+      width: min(260px, 70vw);
+      height: auto;
+      filter: drop-shadow(0 6px 26px rgba(16, 210, 130, 0.30));
+      margin: 10px auto 8px;
+      display: block;
+    }
+
+    .footer p {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <div class="logo-wrap">
+        <img src="assets/tiger_logo.png" alt="Tiger Easy Logo" />
+      </div>
+      <div>
+        <span class="version-pill">
+          <span class="dot"></span>
+          <span id="ver-badge">الإصدار الرسمي v1.4.11</span>
+        </span>
+      </div>
+      <h1>المساعد الذكي لتحديث وصيانة رسيفرات تايقر أندرويد</h1>
+      <p class="lead">
+        رابط تحميل مباشر ودائم يتحدّث تلقائياً مع كل إصدار جديد — مصمّم خصيصاً للريموت وشاشات التلفاز ويدعم تطبيق <strong>AFTVnews Downloader</strong> بضغطة واحدة.
+      </p>
+      <div class="cta-row">
+        <a class="btn-primary" href="/TigerEasy.apk">
+          تحميل Tiger Easy الآن (APK)
+        </a>
+        <a class="btn-outline" href="#downloader">
+          طريقة التحميل بـ Downloader
+        </a>
+      </div>
+      <div class="meta-line" id="app-meta">
+        الحجم: 3.01 MB • Android 7.0+ (SDK 24–35) • توقيع رقمي V2 + V3
+      </div>
+    </header>
+
+    <section class="card" id="downloader">
+      <h2>التحميل السريع على الرسيفر عبر Downloader</h2>
+      <p style="color: var(--muted); font-size: 0.96rem;">
+        هذا الرابط ثابت ودائم ويوجه تطبيق <strong>Downloader</strong> مباشرةً إلى أحدث نسخة من <code>Tiger Easy</code> تلقائياً بدون متصفح:
+      </p>
+      <div class="dl-url-box">
+        <code id="direct-url">/TigerEasy.apk</code>
+        <button class="btn-outline" id="copy-btn" type="button" style="padding: 9px 18px; font-size: 0.9rem;">
+          نسخ الرابط
+        </button>
+      </div>
+      <div class="copy-msg" id="copy-msg"></div>
+      <ol class="steps">
+        <li>افتح تطبيق <strong>Downloader</strong> على رسيفر الأندرويد.</li>
+        <li>اكتب الرابط الدائم أعلاه (أو كود الـ Downloader المختصر الخاص به).</li>
+        <li>سيبدأ تنزيل ملف <code>TigerEasy.apk</code> وتظهر شاشة التثبيت تلقائياً.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>أبرز مميزات Tiger Easy</h2>
+      <div class="grid">
+        <div class="feat">
+          <h3>التعرّف التلقائي الذكي</h3>
+          <p>يميّز موديل رسيفرك وسلسلة السوفتوير المثبّت تلقائياً (حتى الموديلات المتشابهة عتادياً مثل X18800 وOne Billion V3) مع إمكانية التبديل اليدوي كبديل.</p>
+        </div>
+        <div class="feat">
+          <h3>تحميل متوازٍ واستمرار بالخلفية</h3>
+          <p>سرعة تنزيل مضاعفة مع متابعة التحميل حتى عند الخروج بزر الرجوع وتنبيه أنيق أعلى الشاشة عند الاكتمال.</p>
+        </div>
+        <div class="feat">
+          <h3>درع الأمان والنسخ الشامل (USB)</h3>
+          <p>نسخ التطبيقات ومثبّت Tiger Easy وقواعد القنوات (.db / .chl / .sdx) ونسخ IPTV والسيرفرات مع استعادة موثّقة ببصمة SHA-256.</p>
+        </div>
+        <div class="feat">
+          <h3>خزنة الاشتراكات المشفّرة</h3>
+          <p>تشفير AES-256-GCM مع استيراد تلقائي من ملفات M3U / CFG ومساعد دخول سريع بدون كتابة طويلة بالريموت.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>الأجهزة المدعومة رسمياً (7 موديلات)</h2>
+      <div class="grid" id="devices-grid">
+        <div class="device-card"><span class="device-name">Tiger Premium X18800 AI-SR</span><span class="device-ver">v3.1.9</span></div>
+        <div class="device-card"><span class="device-name">Tiger Premium X18000 PRO 8K</span><span class="device-ver">v4.8.8</span></div>
+        <div class="device-card"><span class="device-name">Tiger Premium X18000 8K</span><span class="device-ver">v4.8.8</span></div>
+        <div class="device-card"><span class="device-name">One Billion V3 – Intelligence</span><span class="device-ver">v5.2.4</span></div>
+        <div class="device-card"><span class="device-name">One Billion V2 – ALEXANDER</span><span class="device-ver">v5.0.8</span></div>
+        <div class="device-card"><span class="device-name">One Billion V1 PRO</span><span class="device-ver">v5.0.8</span></div>
+        <div class="device-card"><span class="device-name">One Billion L1</span><span class="device-ver">v3.1.9</span></div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>تصميم وتطوير</p>
+      <img class="qayvex" src="assets/qayvex_logo.png" alt="QAYVEX" />
+      <p>QAYVEX — نتخيل ما يتجاوز الغد</p>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const fullUrl = window.location.origin + "/TigerEasy.apk";
+      const urlEl = document.getElementById("direct-url");
+      if (urlEl) urlEl.textContent = fullUrl;
+
+      const copyBtn = document.getElementById("copy-btn");
+      const copyMsg = document.getElementById("copy-msg");
+      if (copyBtn) {
+        copyBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(fullUrl);
+            copyMsg.textContent = "تم نسخ الرابط الدائم بنجاح ✓";
+          } catch {
+            copyMsg.textContent = "انسخ الرابط يدوياً من المربع أعلاه.";
+          }
+          setTimeout(() => { copyMsg.textContent = ""; }, 3000);
+        });
+      }
+
+      fetch("https://raw.githubusercontent.com/ameerhajaj36-ui/catalog/main/catalog.json?t=" + Math.floor(Date.now() / 60000))
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data) return;
+          const app = (data.apps || []).find((a) => a.id === "tigereasy-app" || a.packageName === "com.tigereasy.app");
+          if (app && app.version) {
+            const vb = document.getElementById("ver-badge");
+            if (vb) vb.textContent = "الإصدار الرسمي v" + app.version;
+            const ml = document.getElementById("app-meta");
+            if (ml && app.sizeMB) {
+              ml.textContent = "الحجم: " + app.sizeMB + " MB • Android 7.0+ (SDK 24–35) • توقيع رقمي V2 + V3";
+            }
+          }
+          if (Array.isArray(data.devices) && data.devices.length) {
+            const grid = document.getElementById("devices-grid");
+            if (grid) {
+              grid.innerHTML = "";
+              data.devices.forEach((d) => {
+                const latest = (d.updates || [])[0];
+                const card = document.createElement("div");
+                card.className = "device-card";
+                const nm = document.createElement("span");
+                nm.className = "device-name";
+                nm.textContent = d.name || d.id;
+                const vr = document.createElement("span");
+                vr.className = "device-ver";
+                vr.textContent = latest && latest.version ? latest.version : "قريباً";
+                card.appendChild(nm);
+                card.appendChild(vr);
+                grid.appendChild(card);
+              });
+            }
+          }
+        })
+        .catch(() => {});
+    })();
+  </script>
+</body>
+</html>
